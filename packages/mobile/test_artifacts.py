@@ -20,8 +20,9 @@ class MobileSpks(unittest.TestCase):
                 version = inspection['version']
                 with tarfile.open(DIST / f'SynoPkgConnectMobile-{version}-{arch}.spk') as spk:
                     self.assertIn('os_min_ver="7.2-64570"', spk.extractfile('INFO').read().decode())
-                    preinst = spk.extractfile('scripts/preinst').read().decode()
-                    self.assertIn('/var/packages/SynoPkgConnect/target/etc/short-paths-nginx.conf', preinst)
+                    self.assertIn(b'/app/preinst', spk.extractfile('scripts/preinst').read())
+                    self.assertEqual(spk.extractfile('scripts/app/preinst').read(),
+                                     (DIST.parent / 'dsm-scripts/preinst').read_bytes())
                     resource = json.load(spk.extractfile('conf/resource'))
                     entries = resource['web-config']['nginx-static-config']['enable']
                     self.assertEqual(entries, [{'type': 'dsm', 'relpath': 'etc/short-paths-nginx.conf'}])
