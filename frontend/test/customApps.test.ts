@@ -16,16 +16,16 @@ const view=():AppsView=>({
 })
 const serving={provider:'cloudflare',state:'connected',mode:'domain',hostname:'nas.example.com'}
 
-function fixture(handlers:Record<string,(params:Record<string,unknown>)=>unknown>={},files?:Context['files']){
+function fixture(handlers:Record<string,(params:Record<string,unknown>)=>unknown>={},files?:Context['files'],webApi?:Context['webApi']){
  const root=document.createElement('div');document.body.append(root)
  const call=vi.fn(async(method:string,params:Record<string,unknown>={})=>{
-  if(method==='app.status')return {admin:true}
+  if(method==='app.status')return handlers[method]?.(params)??{admin:true}
   if(method==='connection.status')return {provider:'multiple',state:'connected',connections:[serving]}
   if(method==='apps.list')return view()
   if(handlers[method])return handlers[method]!(params)
   return {}
  })
- const ctx=createStandaloneContext({call,locale:'en'});ctx.files=files
+ const ctx=createStandaloneContext({call,locale:'en'});ctx.files=files;ctx.webApi=webApi
  const app=mount(root,ctx)
  return {root,call,done(){app.unmount();root.remove()}}
 }
@@ -223,4 +223,38 @@ test('Login Portal suggestions contain only fields accepted by the strict backen
   id:'SYNO.SDS.App.FileStation3.Instance',display_name:'File Station',alias:'files',https_port:7443,
   additional:{default_setting:{alias:'file'}},
  }])
+})
+
+test.each(['dsm_102','dsm_103','dsm_104'])('missing AppPortal capability %s keeps manual URLs and other candidates available',async code=>{
+ const webApi=vi.fn(async(api:string)=>{
+  if(api==='SYNO.API.Info')return {'SYNO.Core.AppPortal':{minVersion:1,maxVersion:2}}
+  if(api==='SYNO.Core.AppPortal')throw {code}
+  return {}
+ })
+ const f=fixture({'app.status':()=>({admin:true,probeLoginPortal:true}),'apps.customcandidates':()=>({candidates:fromNas})},undefined,webApi)
+ await settle();await open(f.root)
+ f.root.querySelector<HTMLElement>('[data-apps-add]')!.click();await settle()
+ expect(document.querySelector('[data-portal-unavailable]')?.textContent).toContain(c('portal.unavailable'))
+ expect(input('[data-custom-url]')).toBeTruthy()
+ expect(document.querySelector('[data-candidates-retry]')).toBeNull()
+ expect(f.call).toHaveBeenCalledWith('apps.customcandidates',{})
+ f.done()
+})
+
+test('DSM 7.1.1 honors the advertised portal versions and DSM 7.2 keeps its direct v2 call',async()=>{
+ const {readSynologyPortals}=await import('../src/connect/customApps')
+ for(const maxVersion of [1,2]){
+  const webApi=vi.fn(async(api:string)=>api==='SYNO.API.Info'?{'SYNO.Core.AppPortal':{minVersion:1,maxVersion}}:{portal:[]})
+  const ctx={webApi} as unknown as Context
+  if(maxVersion===1){
+   await expect(readSynologyPortals(ctx,true)).rejects.toMatchObject({code:'dsm_104'})
+   expect(webApi).toHaveBeenCalledTimes(1)
+  }else{
+   await expect(readSynologyPortals(ctx,true)).resolves.toEqual([])
+   expect(webApi).toHaveBeenCalledWith('SYNO.Core.AppPortal','list',2,{additional:['default_setting']})
+  }
+  webApi.mockClear()
+  await expect(readSynologyPortals(ctx)).resolves.toEqual([])
+  expect(webApi.mock.calls.map(([api])=>api)).toEqual(['SYNO.Core.AppPortal','SYNO.Core.Desktop.Initdata'])
+ }
 })

@@ -1,0 +1,27 @@
+schema: 2
+package: SynoPkgConnectMobile
+displayname: Syno Connect Mobile
+maintainer: Syno Package Land
+metadata:
+  maintainer_url: https://synopkgland.com/
+version: 0.1.0
+build: 1
+os_min_ver: "7.2-64570"
+arches: [x86_64, aarch64, armv7]
+entry: admin-only
+capabilities: {}
+backend:
+  kind: go
+  dir: backend
+  main: ./cmd/app
+ui:
+  dir: dist/ui
+  build: {cwd: ., command: [python3, prepare.py]}
+  stable_pages: {m: m/index.html}
+  short_paths: {/m: m}
+
+ui_secret_ignores:
+  - file: "app/m/_expo/static/js/web/index-5977409461eb3b6bb8dcc1e358e885dc.js"
+    reason: "Material Icons glyph map entry for the password icon, not a credential"
+    match:
+      - "password:61506"

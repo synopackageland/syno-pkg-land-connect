@@ -27,10 +27,8 @@ const props = defineProps<{ctx: Context}>()
 const lanFound = useLanFound(props.ctx)
 const fullPage = isFullPage(props.ctx)
 // One provider binding per mount; a DSM subject/package switch remounts the app.
-const {busy, customAdd, error, dsmErrorProvider, page, pages, refresh, githubAction, openGitHubToken, phoneRequests} = provideConnectState(props.ctx)
+const {busy, customAdd, error, dsmErrorProvider, page, pages, refresh, githubAction, openGitHubToken} = provideConnectState(props.ctx)
 const u = (key: string) => translate(props.ctx.locale, `ux.${key}`)
-// Connect your phone opens the Overview's Phone section and scrolls to it.
-const openPhone = () => { phoneRequests.value++ }
 // Every page, Overview and Settings included, sits on the same card surface.
 const pageSurface = 'card'
 const icons: Record<ShellPage, Component> = {status:Info,apps:AppWindow,cloudflare:Cloud,tailscale:Network,netbird:Shield,ipv6:Globe,settings:Settings}
@@ -41,12 +39,10 @@ const shellEntries = computed<AppShellPage[]>(() => pages.map(id => ({id,title:s
 // Desktop keeps the same actions beside the page title.
 const headerActions = computed<DropdownMenuEntry[]>(() => [
  ...(page.value === 'apps' && customAdd.value ? [{key:'add-app',label:translate(props.ctx.locale,'apps.custom.addAction')}] : []),
- ...(page.value === 'status' ? [{key:'connect-phone',label:translate(props.ctx.locale,'phone.open')}] : []),
  ...(page.value !== 'ipv6' ? [{key:'refresh',label:u('refresh'),disabled:busy.value}] : []),
 ])
 function headerAction(key:string) {
  if(key === 'add-app' && page.value === 'apps')customAdd.value?.()
- if(key === 'connect-phone' && page.value === 'status')openPhone()
  if(key === 'refresh' && page.value !== 'ipv6' && !busy.value)void refresh()
 }
 </script>
@@ -58,7 +54,6 @@ function headerAction(key:string) {
     <template #actions="{phone}">
      <template v-if="!phone">
       <Button v-if="page === 'apps' && customAdd" variant="secondary" data-apps-add @click="customAdd()">{{ translate(ctx.locale, 'apps.custom.addAction') }}</Button>
-      <Button v-if="page === 'status'" variant="secondary" data-phone-open @click="openPhone">{{ translate(ctx.locale, 'phone.open') }}</Button>
       <Button v-if="page !== 'ipv6'" variant="secondary" :loading="busy" :disabled="busy" data-refresh @click="refresh">{{ u('refresh') }}</Button>
      </template>
     </template>

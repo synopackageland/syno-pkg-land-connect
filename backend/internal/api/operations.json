@@ -72,6 +72,25 @@
           },
           "time": {
             "type": "string"
+          },
+          "probeLoginPortal": {
+            "type": "boolean"
+          },
+          "mobile": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "installed": {
+                "type": "boolean"
+              },
+              "supported": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "installed",
+              "supported"
+            ]
           }
         }
       },

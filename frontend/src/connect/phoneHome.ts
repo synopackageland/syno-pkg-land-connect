@@ -1,4 +1,4 @@
-// The Overview's Phone section: the routes (each running way, DSM's own
+// The Mobile home page: the routes (each running way, DSM's own
 // QuickConnect and DDNS addresses, then DSM's own address from phone.addnas,
 // read-only, on each Home refresh and never before the first one), the route
 // picked in its menu, and whether the section is open. The menu starts on the
@@ -19,7 +19,7 @@ function rememberClosed() {
   try { globalThis.localStorage?.setItem(PHONE_CLOSED_KEY, '1') } catch { /* storage off: the section starts open again next time */ }
 }
 
-export function usePhoneHome(s: Pick<ConnectState, 'ctx' | 'connections' | 'refreshes'>, workers: Ref<RelayStatus | undefined>, dsm: () => DsmRoutes) {
+export function usePhoneRoutes(s: Pick<ConnectState, 'ctx' | 'connections' | 'refreshes'>, workers: Ref<RelayStatus | undefined>, dsm: () => DsmRoutes) {
   const nas = ref<PhoneAddNasReply>()
   let epoch = 0
   async function load() {
@@ -36,6 +36,11 @@ export function usePhoneHome(s: Pick<ConnectState, 'ctx' | 'connections' | 'refr
   const routes = computed(() => phoneRoutes(s.connections.value, workers.value, nas.value, here, dsm()))
   /** DSM's own address, as a Local network lane, while no way gives a route. */
   const local = computed<PhoneRoute | undefined>(() => routes.value.every(r => r.id === 'local') ? routes.value[0] : undefined)
+  return {routes, local}
+}
+
+export function usePhoneHome(s: Pick<ConnectState, 'ctx' | 'connections' | 'refreshes'>, workers: Ref<RelayStatus | undefined>, dsm: () => DsmRoutes) {
+  const {routes}=usePhoneRoutes(s,workers,dsm)
   /** The link the user picked; the best route while they have not, or once theirs is gone. */
   const picked = ref<string>()
   const route = computed(() => routes.value.find(r => r.link === picked.value) ?? bestRoute(routes.value))
@@ -45,5 +50,5 @@ export function usePhoneHome(s: Pick<ConnectState, 'ctx' | 'connections' | 'refr
     if (!now && open.value) rememberClosed()
     open.value = now
   }
-  return {routes, local, route, pick, open, setOpen}
+  return {routes, route, pick, open, setOpen}
 }

@@ -1,4 +1,9 @@
 {
+  "mobile.installed": "Elimina el icono anterior y vuelve a añadir /m a la pantalla de inicio. Puede que tengas que volver a añadir tus NAS",
+  "mobile.migration": "Instala Syno Connect Mobile para usar /m. Elimina el icono anterior y vuelve a añadir /m a la pantalla de inicio. Puede que tengas que volver a añadir tus NAS",
+  "mobile.requires": "El enlace /m requiere Syno Connect Mobile y DSM 7.2 o posterior",
+  "mobile.store": "Abrir el Centro de paquetes",
+  "apps.custom.portal.unavailable": "DSM no ofrece sugerencias del portal de inicio de sesión. Introduce una URL o elige un servicio detectado",
   "error.admin_required": "A esta cuenta de usuario no se le han asignado los privilegios adecuados para realizar esta acción",
   "error.network": "Error de la conexión. Compruebe su conexión de red",
   "error.connect_stopped": "Syno Connect Center se detuvo tras fallar varias veces. Deténgalo en el Centro de paquetes y vuelva a ejecutarlo",

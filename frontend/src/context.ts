@@ -1,5 +1,5 @@
 import type {NameConflict} from './connect/nameConflict'
-export interface AppStatus {nasName?:string;package: string; version: string; user: string}
+export interface AppStatus {probeLoginPortal?:boolean;mobile?:{supported:boolean;installed:boolean};nasName?:string;package: string; version: string; user: string}
 export interface SupervisionStatus {state:string;attempts:number;nextRetry?:string;lastExit?:{code:number;reason?:string;permanent?:boolean};reason?:string;log?:string}
 export interface ConnectionStatus extends Partial<NameConflict> {
  dsmPortChange?:{from:number;to:number}

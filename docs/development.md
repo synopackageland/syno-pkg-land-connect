@@ -21,10 +21,9 @@ when invoked directly. Inspection must not report `CATALOG_TEXT_DRIFT`.
 `pnpm run build` invokes `scripts/build.py`, which checks the manifest, builds
 through the installed CLI, adds the uninstall reminder, inspects every SPK and
 runs `tests/artifact.test.mjs`. The manifest's UI hook runs `scripts/prepare.py`
-to audit and build the native daemon payloads, compile the frontend, install the
-checked mobile web bundle and collect third-party notices.
+to audit and build the native daemon payloads, compile the frontend and collect third-party notices.
 
-The output pattern is `dist/SynoPkgConnect-<version>-<build>-<arch>.spk`.
+It then checks and builds Mobile, inspects its three SPKs and runs its artifact tests. Connect outputs `dist/SynoPkgConnect-<version>-<build>-<arch>.spk` and Mobile outputs `packages/mobile/dist/SynoPkgConnectMobile-<version>-<build>-<arch>.spk`.
 Connector clients are obtained separately on the NAS; see
 [binary management](binary-management.md) and
 [supervisor memory](supervisor-memory.md).
@@ -88,19 +87,27 @@ generates `vendor/mobile-web-THIRD_PARTY.md` from the same export's source maps
 and font metadata. The check rejects notices from a different source commit.
 Packaging copies these notices into `LICENSES/`.
 
-The manifest's `ui.stable_pages` entry preserves the phone URL across hashed UI
-builds. The installed PWA manifest uses that stable URL and package scope;
-vendored files retain their original hashes. `ui.short_paths` adds the short
-address `/m`, which DSM's nginx redirects to the stable page while Connect
-runs; the Overview's link and QR codes use it. It needs DSM 7.2 or later, so
-the package requires DSM 7.2-64570.
+Mobile is a second CLI project in `packages/mobile` with its own Go CGI,
+manifest and SPKs. The two Vue entries use the same pinned frontend dependencies.
+Its build hook packages the phone page, third-party notices and guide. Mobile
+owns the `ui.short_paths` redirect for `/m` and the stable PWA start URL
+`/webman/3rdparty/SynoPkgConnectMobile/m/index.html`. The packaging adapter
+keeps the optional LAN-switch request on Connect's fixed CGI. The vendored
+files retain their upstream hashes. Upgrade Connect before installing Mobile.
+Connect keeps its SDK mobile discovery entry so users can still open Connect
+from a mobile launcher. Its old PWA scope and long URL are retired.
+
+To build Mobile separately with the catalog environment set:
+
+```sh
+(cd packages/mobile && ../../node_modules/.bin/synopkgland check && ../../node_modules/.bin/synopkgland build)
+```
 
 To refresh the phone preview assets, use `scripts/phone-apps.mjs` on an authorized
 DSM fixture with its language set to English, then `scripts/phone-preview.mjs`.
 The first script reads access parameters from the environment and substitutes
 neutral device/folder names. Inspect every captured image before committing it.
-The preview script needs `cwebp` and writes WebP assets and button positions to
-`frontend/src/assets/phone/`. Both capture scripts require Playwright Chromium.
+The preview script needs `cwebp` and writes preview assets to `packages/mobile/public/phone/` and the inline Home screen and button positions to `frontend/src/assets/phone/`. Both capture scripts require Playwright Chromium.
 
 Validate the resulting cards and QR destinations locally. The decoder also
 requires OpenCV in the selected Python environment:

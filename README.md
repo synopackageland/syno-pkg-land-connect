@@ -4,7 +4,13 @@ Syno Connect Center is a native Synology DSM package for managing remote access
 to your NAS and its web apps. It brings public links, private networks and
 direct IPv6 access into one administrator interface.
 
-Requires DSM 7.2 or later.
+Connect Center requires DSM 7.1.1-42962 or later. Syno Connect Mobile, the
+optional phone web app and connection guide in this repository, requires
+DSM 7.2-64570 or later. On DSM 7.2+, upgrade Connect first, then install
+Syno Connect Mobile to restore `/m`. Remove the old Home Screen icon and add
+`/m` again. You may need to add previously saved NAS devices again.
+
+See [DSM compatibility and device acceptance](docs/dsm-compatibility.md) for the WebAPI inventory and upgrade checks.
 
 Each connection method can be enabled independently. The app runs as its own
 package account and uses DSM administrator sign-in; Node.js is needed only for
@@ -15,7 +21,7 @@ development, not on the NAS.
 - Public web access through Cloudflare, with free links or your own domain.
 - Private networking through Tailscale, Headscale or NetBird.
 - Direct IPv6 access with connection diagnostics.
-- Approved web app URLs, access controls and mobile browser access with QR codes.
+- Approved web app URLs and access controls. Syno Connect Mobile offers phone browser access with QR codes.
 - Connector downloads, updates and rollback using verified official binaries.
 - Connection status, troubleshooting and CLI operations.
 
@@ -79,7 +85,7 @@ pnpm run build
 ```
 
 The package build checks the manifest, builds native binaries and the UI,
-inspects each unsigned SPK and runs artifact tests. Outputs go to `dist/` for
+inspects each unsigned SPK and runs artifact tests. Outputs go to `dist/` and `packages/mobile/dist/` for
 `x86_64`, `aarch64` and `armv7`. `pnpm run gates` combines all checks and packaging.
 
 The store text for released versions is in the public

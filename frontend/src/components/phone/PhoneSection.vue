@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The Overview's Phone section, under the topology, in three columns with no
+// The Mobile home page, in three columns with no
 // lead text: Scan with your phone (a menu of every way with an address,
 // public ones first, Cloudflare leading, and that way's code and link); the
 // live phone demo, with a short "tap to try" label and three short points on
