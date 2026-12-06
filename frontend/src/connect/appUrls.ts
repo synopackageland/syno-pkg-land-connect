@@ -121,7 +121,6 @@ export interface RelayView {
 }
 
 export interface AppsView {
-  trustedDsm?: {issuer:string;notAfter:string;certSha256?:string}
   apps: AppRow[]
   private: {available: boolean; code?: 'tailscale-off' | 'https-off' | 'tailscale-outdated'; host?: string}
   public: {available: boolean; enabled?: boolean; connected: boolean; zone?: string; invalid?: boolean; orphanedRoutes?: number}
@@ -133,11 +132,11 @@ export interface AppsView {
 }
 
 /** The certificate the target presents, and how Connect will pin it (R16a). */
-export type PinView = {previous?:{issuer:string;notAfter:string;certSha256?:string}} & (
+export type PinView = (
   | {mode: 'W'; certSha256?:string; names: string[]; issuer: string; notAfter: string; previousNames?: string[]}
   | {mode: 'S'; spki: string; issuer: string; notAfter: string; previousSpki?: string; certSha256?: string}
   /** A custom app: no certificate pin, the approval binds its configured URL. */
-  | {mode: 'C'; issuer: string; notAfter: string})
+  | {mode: 'C' | 'local-dsm'; issuer: string; notAfter: string})
 
 /** What an approval shows; ready is false while the App cannot be reached or does not answer its ping. */
 export interface Inspection {
@@ -164,10 +163,7 @@ export interface Approval {
 /** DSM alone, for a provider that routes DSM without any App; dsm is absent when nothing needs review. */
 export interface DsmInspection {scope: Scope; dsm?: {hostname?:string;port: number; pin: PinView}; token?: string}
 
-/**
- * A provider status that fails because DSM has no approved certificate yet:
- * DSM-only remote access, or an upgrade from before DSM needed approval.
- */
+/** A provider needs approval for the local DSM endpoint before it can serve. */
 export function dsmNeedsReview(status: {state?: string; code?: string;apply?:{code?:string}} | undefined): boolean {
   return status?.code === 'pin_proxy_required'||status?.apply?.code==='pin_proxy_required'
 }

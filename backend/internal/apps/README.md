@@ -56,7 +56,7 @@ loss or establish DSM ACL, provider or device lifecycle acceptance.
 Use `PinBindings(state)` and `StorePinState` to adapt the durable state. Pass
 INFO and gateway metadata paths from discovery, the confirmed protection summary,
 and a verifier whose `ReferencePort` calls `ports.DatastoreDetector.Detect`.
-The shipped verifier uses only the bundled Mozilla roots, not DSM's root store.
+Web-PKI App pins use the bundled Mozilla roots. DSM and its native App paths accept the current certificate only on DSM's detected loopback HTTPS port.
 The fallback roots module requires Go 1.26, within the pinned build toolchain.
 
 Start with `StartPinProxy(ctx, cfg)` under the daemon ownership lock. The SDK
@@ -76,7 +76,7 @@ handshakes, streams and WebSockets; `AfterBlock` writes the projection and invok
 exact-scope provider cleanup. Failed persistence and cleanup retry during safety
 checks without reopening traffic. Runtime callbacks must not recursively acquire
 the state writer lock. The existing DSM schema has no paused endpoint flag:
-a paused DSM scope is removed, requiring explicit approval again. Removed Apps
+a paused DSM scope is removed. An enabled domain can rebind its retained port on restore. Removed Apps
 retain a paused scope with reason `removed`; they never automatically resume.
 
 `Propose` and `PrepareReenable` require a ready App ping before offering a dialog.
@@ -136,7 +136,7 @@ matched by section (`port_id`) or, for an unnamed listener, by port.
 
 `Service` supplies the page's `AppsView`, `Inspection` and per-App public results.
 `inspect` accepts `{package, scope}` and creates no forwarding state. It returns
-the current port, protection and W/S certificate disclosure plus a `token`.
+the current port, protection and TLS mode plus a `token`. Independent listeners include a W/S certificate disclosure.
 The confirmation passes `{port, pin, token, dsm?}` back as `approval` (or the
 per-package `approvals` map for public batches). Before activation the service
 rechecks these values, the protection digest and global revision. Any change

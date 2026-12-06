@@ -46,7 +46,8 @@ func TestPublicDSMCarriesLargeUploads(t *testing.T) {
 			}
 			t.Cleanup(l.app.Close)
 			b := l.binding()
-			b.Target, b.Package = TargetDSM, ""
+			b.Target, b.Package, b.Mode, b.Names = TargetDSM, "", ModeLocalDSM, nil
+			l.opts.ReferencePort = func() (int, error) { return l.ap, nil }
 			host := "nas.example.com"
 			b.Authority = host
 			if provider == "tailscale" {

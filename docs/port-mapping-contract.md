@@ -21,15 +21,14 @@ certificate.
 
 **E2 applies only to approved Package Land App and DSM targets.** Providers use
 HTTP over Syno Connect Center-owned Unix sockets in a private 0700 `pinproxy/` directory.
-The pin proxy connects to the approved loopback HTTPS port. It replaces ordinary
+The proxy connects to the approved loopback HTTPS port. For Apps on independent listeners it replaces ordinary
 upstream certificate verification with the administrator-approved W or S pin:
 
 - **W:** a certificate valid under the bundled public roots, covering every
   administrator-confirmed name, and using the same key as the current DSM HTTPS
   reference endpoint. The reference port comes from `DatastoreDetector`, never
   a hardcoded port. Names are TOFU at approval; they do not change in the
-  background. A DSM target is its own reference, so its same-key comparison
-  supplies no independent protection.
+  background.
 - **S:** the listener must present the SPKI key fingerprint the administrator
   confirmed. A key change requires confirmation. Issuer text alone proves
   nothing. The initial fingerprint is TOFU.
@@ -44,8 +43,14 @@ Each socket binds one target, provider and canonical external authority.
 Tailscale's rewritten Host is reconstructed from that binding. Cloudflare
 requests must match its bound authority or receive 421 without an upstream
 request. Forwarded host/protocol headers are discarded. Tailscale App targets
-require HTTPS Serve and never Funnel or raw TCP. The DSM HTTPS mapping follows
-the same approval and pin requirements.
+require HTTPS Serve and never Funnel or raw TCP. DSM and native package paths served by DSM use the literal loopback address and
+the HTTPS port detected from DSM's local datastore. Each new TLS connection
+checks that the port still matches. The listener's current certificate is
+accepted, including self-signed and private-CA certificates. A local process
+able to take over that exact port can impersonate DSM. External authorities,
+redirects and proxy environment variables cannot select the upstream. Native
+App paths retain package metadata, path restrictions and the same-connection
+ping. A changed DSM port still needs endpoint approval.
 
 ## Approval scope
 

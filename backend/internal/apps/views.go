@@ -40,7 +40,6 @@ type Availability struct {
 }
 type List struct {
 	EntryActivity []EntryActivity     `json:"entryActivity,omitempty"`
-	TrustedDSM    *TrustedCertificate `json:"trustedDsm,omitempty"`
 	Relay         *WorkersStatus      `json:"relay,omitempty"`
 	Workers       WorkersStatus       `json:"workers"`
 	Apps          []App               `json:"apps"`
@@ -143,7 +142,7 @@ type DSMInspection struct {
 	Token    string       `json:"token,omitempty"`
 }
 
-// DSMRequest confirms the DSM certificate the administrator saw.
+// DSMRequest confirms the DSM endpoint the administrator saw.
 type DSMRequest struct {
 	Hostname string       `json:"hostname,omitempty"`
 	Provider string       `json:"provider,omitempty"`
@@ -167,9 +166,6 @@ func (s *Service) List(ctx context.Context) (List, error) {
 		return List{}, err
 	}
 	out := List{EntryActivity: snapshot.State.EntryActivity, Apps: snapshot.Apps, StateCorrupt: snapshot.NeedsReopen, Private: PrivateAvailability{Code: "tailscale-off"}}
-	if snapshot.State.DSM != nil {
-		out.TrustedDSM = snapshot.State.DSM.Certificate
-	}
 	if s.Provider != nil {
 		availability, e := s.Provider.Availability(ctx)
 		if e != nil {
@@ -340,7 +336,7 @@ func (s *Service) dsmPreview(ctx context.Context, kind string) (Approval, uint64
 	return approval, state.NextRev, runtime, err
 }
 
-// InspectDSM shows the DSM certificate a provider needs approved when no App
+// InspectDSM shows the DSM endpoint a provider needs approved when no App
 // approval carried it, for example DSM-only remote access or an upgrade.
 func (s *Service) InspectDSM(ctx context.Context, in DSMInspectRequest) (DSMInspection, error) {
 	if in.Scope == "relay" {
@@ -373,7 +369,7 @@ func (s *Service) InspectDSM(ctx context.Context, in DSMInspectRequest) (DSMInsp
 }
 
 // SetDSM persists exactly the DSM approval that was displayed, bound to the
-// global revision; a changed certificate, port or revision needs a new review.
+// global revision; a changed port or revision needs a new review.
 func (s *Service) SetDSM(ctx context.Context, in DSMRequest) (DSMResult, error) {
 	if in.Scope == "relay" {
 		if in.Provider != "" && in.Provider != Workers {

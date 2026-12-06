@@ -8,7 +8,7 @@ import {settle} from './support'
 let env:ReturnType<typeof fixture>|undefined
 afterEach(()=>{env?.done();env=undefined;vi.unstubAllGlobals()})
 const failed={...connected('cloudflare',{mode:'domain',hostname:'nas.example.com'}),state:'failed' as const,code:'pin_proxy_required'}
-const pin={mode:'S',spki:'b'.repeat(64),certSha256:'c'.repeat(64),issuer:'Fixture DSM',notAfter:'2030-01-01T00:00:00Z'}
+const pin={mode:'local-dsm',issuer:'',notAfter:''}
 const view={apps:[],public:{available:true,connected:true,zone:'example.com'},private:{available:false}}
 
 test.each(['quick','domain'])('a %s tunnel explains a changed DSM port and offers inline review',async mode=>{
@@ -17,7 +17,7 @@ test.each(['quick','domain'])('a %s tunnel explains a changed DSM port and offer
   'connection.status':()=>({provider:'multiple',state:'failed',connections:[changed]}),
   'apps.list':()=>view,
   'apps.workersstatus':()=>({connected:false}),
-  'apps.inspectdsm':()=>({scope:'public',dsm:{port:5443,pin:{...pin,previous:pin}},token:'port-review'}),
+  'apps.inspectdsm':()=>({scope:'public',dsm:{port:5443,pin},token:'port-review'}),
  })
  await settle();await env.nav('Cloudflare')
  const review=env.root.querySelector<HTMLElement>('[data-dsm-review]')!
@@ -44,7 +44,7 @@ function setup(refuseReconnect=false){
  return env
 }
 
-test('HTTP LAN-IP entry: enabled own domain with no pin has an inline action and Trust restores it',async()=>{
+test('HTTP LAN-IP entry: an own domain with no approved port can confirm the endpoint inline',async()=>{
  expect(location.protocol).toBe('http:');expect(location.hostname).toBe('192.0.2.10');expect(location.port).toBe('5000')
  vi.stubGlobal('isSecureContext',false)
  const random=crypto.getRandomValues.bind(crypto)
@@ -69,7 +69,7 @@ test('HTTP LAN-IP entry: enabled own domain with no pin has an inline action and
  expect(cf.querySelector('[data-connection-state="connected"]')).not.toBeNull()
 })
 
-test('upgrade with no pin trusts on the next explicit admin reconnect, never on page load',async()=>{
+test('upgrade with no approved port records it on the next explicit admin reconnect, never on page load',async()=>{
  const f=setup();await settle();await f.nav('Cloudflare');const cf=f.page('cloudflare')
  expect(f.call.mock.calls.some(([method])=>method==='connection.connect'||method==='apps.setdsm')).toBe(false)
  cf.querySelector<HTMLElement>('[data-cf-domain-tab] [data-cf-confirm]')!.click();await settle()
@@ -114,7 +114,7 @@ test('the screenshot global Needs attention banner also owns its review action a
 })
 
 
-test('a generic Apps error reuses the inline certificate dialog rather than relying on the global banner',async()=>{
+test('a generic Apps error reuses the inline endpoint dialog rather than relying on the global banner',async()=>{
  const f=setup();const original=f.call.getMockImplementation()!;let refused=true
  f.call.mockImplementation(async(method:string,params:Record<string,unknown>={})=>{
   if(method==='apps.list'&&refused)throw {code:'pin_proxy_required'}

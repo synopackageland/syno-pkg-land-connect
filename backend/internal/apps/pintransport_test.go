@@ -106,9 +106,10 @@ func TestRegistryStopsExactScope(t *testing.T) {
 
 func TestDSMDoesNotPingAndPreservesOrigin(t *testing.T) {
 	l := newPinLab(t)
+	l.opts.ReferencePort = func() (int, error) { return l.ap, nil }
 	l.app.Package = "" // would give 404 if the DSM target pinged
 	b := l.binding()
-	b.Target = TargetDSM
+	b.Target, b.Mode, b.Names = TargetDSM, ModeLocalDSM, nil
 	run := startPin(t, l, b, "tailscale", nil)
 	if res, err := run.get("/authorize.cgi", ""); err != nil || res.code != 200 {
 		t.Fatalf("DSM target: %+v %v", res, err)
@@ -299,17 +300,17 @@ func TestStoppedTargetAndPingTimeoutRemainWaiting(t *testing.T) {
 	})
 }
 
-func TestDSMRefusesOtherCertificateNameBeforeApplicationBytes(t *testing.T) {
+func TestDSMRefusesUnconfiguredPortBeforeApplicationBytes(t *testing.T) {
 	l := newPinLab(t)
 	b := l.binding()
-	b.Target = TargetDSM
+	b.Target, b.Mode, b.Names = TargetDSM, ModeLocalDSM, nil
 	l.app.SetCert(l.leaf(NewKey(), []string{"attacker.example.com"}, true))
 	run := startPin(t, l, b, "tailscale", nil)
 	if res, err := run.get("/authorize.cgi", ""); err != nil || res.code != http.StatusServiceUnavailable {
-		t.Fatalf("DSM name takeover: %+v %v", res, err)
+		t.Fatalf("unexpected DSM port: %+v %v", res, err)
 	}
 	if l.app.AppBytes() != 0 {
-		t.Fatal("DSM takeover received application bytes")
+		t.Fatal("unconfigured listener received application bytes")
 	}
 }
 

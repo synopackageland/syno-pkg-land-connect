@@ -24,7 +24,7 @@ devices, a question mark, the NAS: `NoWayPicture`), one title and one primary
 works in stays open while ways come on, until they close it or select Done.
 
 The returning view starts with Needs attention, shown only while something is
-wrong: one Callout per thing with its one action (DSM's certificate review for
+wrong: one Callout per thing with its one action (DSM endpoint review for
 Cloudflare or Tailscale, a way that failed or waits for a sign-in or approval,
 a workers.dev token that stopped working). Below it, a `ConnectionTopology`
 lane for each way that is set up or running: the left link says whether the
@@ -385,7 +385,7 @@ A provider error puts its machine code in `Callout`'s `code`.
 One page without tabs lists the Package Land apps Syno Connect Center found (`apps.list`),
 read only when the page opens or Refresh is pressed. Account controls are not
 here: the Cloudflare sign-in and the free link's token live on the Cloudflare
-page, and a broken one shows one `Callout` that opens it. DSM certificate
+page, and a broken one shows one `Callout` that opens it. DSM endpoint
 reviews live in the Home's Needs attention.
 
 - Nothing set up (no way ready, no provider connected, no App with a way): the
@@ -426,7 +426,7 @@ reviews live in the Home's Needs attention.
   ready gets a toast, never an approval. The approval shows each app's name,
   port, protection and certificate: names, issuer and expiry (W) or the
   SHA-256 fingerprint (S), the values approved before when they changed, and
-  DSM's certificate when the first private app also routes DSM. Below it: the
+  the DSM port when the first private app also routes DSM. Native App paths on DSM use its detected HTTPS port and omit certificate rows. Below it: the
   comparison hint with DSM Control Panel > Security > Certificate, the
   first-use disclosure, that Syno Connect Center forwards only to the approved app name
   and port without guaranteeing the content comes only from that app, that

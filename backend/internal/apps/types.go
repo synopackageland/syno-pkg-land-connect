@@ -46,6 +46,21 @@ type Binding struct {
 	Pin        Pin           `json:"pin"`
 }
 
+// An independent listener keeps its W/S policy. Moving to or from a native
+// DSM path changes the TLS peer and therefore the policy shown for approval.
+func (b Binding) canReenable(next Binding) bool {
+	if b.Pin.Mode == next.Pin.Mode {
+		return true
+	}
+	independent := func(b Binding) bool {
+		return EntryPath(b.Entry) == "" && (b.Pin.Mode == string(ModeS) || b.Pin.Mode == string(ModeW))
+	}
+	local := func(b Binding) bool {
+		return EntryPath(b.Entry) != "" && b.Pin.validLocalDSM()
+	}
+	return independent(b) && local(next) || local(b) && independent(next)
+}
+
 type Scope struct {
 	Provider  string  `json:"provider,omitempty"`
 	State     string  `json:"state"`
@@ -154,6 +169,10 @@ func validAuthority(authority string, private bool) bool {
 	return u.Port() == ""
 }
 
+func (p Pin) validLocalDSM() bool {
+	return p.Mode == string(ModeLocalDSM) && len(p.Names) == 0 && p.SPKI == "" && p.CertSHA256 == ""
+}
+
 func (p Pin) valid() bool {
 	if p.Mode == string(ModeCustom) {
 		return p.SPKI == "" && len(p.Names) == 0
@@ -225,7 +244,7 @@ func (s State) Validate() error {
 			if !ValidProvider(scope.Provider) || kind == Private && scope.Provider != "" {
 				return ErrInvalid
 			}
-			if (scope.State != Active && scope.State != Paused) || len(scope.Reason) > 1024 || !validPort(scope.Binding.Port) || !hexPattern.MatchString(scope.Binding.Summary) || !scope.Binding.Pin.valid() || !endpoint(scope.Socket, scope.Authority, kind == Private) {
+			if (scope.State != Active && scope.State != Paused) || len(scope.Reason) > 1024 || !validPort(scope.Binding.Port) || !hexPattern.MatchString(scope.Binding.Summary) || !(scope.Binding.Pin.valid() || EntryPath(scope.Binding.Entry) != "" && scope.Binding.Pin.validLocalDSM()) || !endpoint(scope.Socket, scope.Authority, kind == Private) {
 				return ErrInvalid
 			}
 			if kind == Public {
@@ -244,7 +263,7 @@ func (s State) Validate() error {
 		if d.Pin.CertSHA256 != "" && !hexPattern.MatchString(d.Pin.CertSHA256) {
 			return ErrInvalid
 		}
-		if !validPort(d.Port) || !d.Pin.valid() || d.Pin.Mode == string(ModeCustom) {
+		if !validPort(d.Port) || !(d.Pin.valid() || d.Pin.validLocalDSM()) || d.Pin.Mode == string(ModeCustom) {
 			return ErrInvalid
 		}
 		if d.Public != nil && (!ValidProvider(d.Public.Provider) || !endpoint(d.Public.Socket, d.Public.Authority, false) || d.Origin != "https://"+d.Public.Authority) {

@@ -11,21 +11,18 @@ again on confirmation. The writer transaction also checks the expected global
 revision, so an intervening refusal cannot be overwritten. W never downgrades
 to S; a new S key or W name set requires the displayed confirmation.
 
-`TrustDSMFirstUse` is wired only to an administrator's Cloudflare own-domain
-or Tailscale connect request. It probes the detected loopback DSM HTTPS endpoint
-and records the first certificate, issuer and expiry. A retained DSM pin is
-never replaced by connect, restore, polling or health repair. `BindTrustedDSM`
-creates a scope/authority endpoint only while that retained trust verifies; it
-calls no provider while the provider holds its lock. The pin proxy checks an
-exact DSM leaf on each handshake, including renewals with an unchanged key.
+A confirmed first connection records DSM's detected HTTPS port. Cloudflare,
+Tailscale and the Free link forward through a private Unix socket to that
+literal loopback endpoint. Each TLS handshake checks the current configured
+port and accepts the certificate DSM presents. Native App paths on the DSM
+listener also require their declared path and a matching same-connection ping.
+Independent App listeners retain W/S policy.
 
-`InspectDSM`/`OpenDSM` (`apps.inspectdsm`/`apps.setdsm`) bind the displayed new
-certificate and previous details to the global revision. Trust refreshes the
-proxies and reconciles both configured ways. A valid-but-stale inspection also
-repairs the proxy/provider and the UI refreshes status. Other scope authorities
-are retained; disconnected providers stay off. App-carried DSM approvals use
-the same trust record. Legacy records without a leaf digest retain their old
-verification policy until a new explicit trust decision records a leaf.
+Reading a valid legacy state file discards certificate pins for DSM and its
+native App paths. On restore an enabled own domain can bind its retained DSM
+port even if the previous proxy withdrew its socket. Recovery revalidates native
+App paths paused for a certificate mismatch. A changed DSM port or a new
+publication still goes through endpoint approval.
 
 Private activation starts App and DSM pin sockets and refreshes the existing
 Tailscale owner, which serves exactly the App mappings; Tailscale has no other

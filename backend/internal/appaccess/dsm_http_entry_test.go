@@ -41,14 +41,14 @@ func TestDSMTrustUsesDetectedLoopbackTLSIndependentOfAdminEntry(t *testing.T) {
 				http.Redirect(w, r, "https://elsewhere.example/", http.StatusFound)
 			})
 			review, err := f.api.InspectDSM(ctx, apps.DSMInspectRequest{Scope: apps.Public})
-			if err != nil || review.DSM == nil || review.DSM.Port != f.dsm.port || review.DSM.Pin.CertSHA256 == "" {
+			if err != nil || review.DSM == nil || review.DSM.Port != f.dsm.port || review.DSM.Pin.Mode != string(apps.ModeLocalDSM) {
 				t.Fatal("browser origin selected the certificate", review, err)
 			}
 			if _, err = f.api.SetDSM(ctx, apps.DSMRequest{Scope: apps.Public, DSM: review.DSM, Token: review.Token}); err != nil {
 				t.Fatal(err)
 			}
 			state, err := f.store.Load()
-			if err != nil || state.DSM == nil || state.DSM.Port != f.dsm.port || state.DSM.Pin.CertSHA256 != review.DSM.Pin.CertSHA256 {
+			if err != nil || state.DSM == nil || state.DSM.Port != f.dsm.port || state.DSM.Pin.Mode != string(apps.ModeLocalDSM) {
 				t.Fatal("wrong endpoint trusted", state.DSM, err)
 			}
 			if requests.Load() != 0 {

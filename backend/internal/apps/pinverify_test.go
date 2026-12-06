@@ -256,8 +256,6 @@ func TestWGuardNegativeControls(t *testing.T) {
 			if err = os.WriteFile(filepath.Join(dst, "customcode.go"), []byte(stub), 0600); err != nil {
 				t.Fatal(err)
 			}
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
 			args := []string{"test", "./internal/apps", "-run", "^TestWGuardWitness$", "-count=1"}
 			// Offline package-account gates vendor the same pinned modules.
 			// Carry that tree into compiled mutation fixtures as well.
@@ -268,7 +266,9 @@ func TestWGuardNegativeControls(t *testing.T) {
 				}
 				args = append(args, "-mod=vendor")
 			}
-			cmd := exec.CommandContext(ctx, "go", args...)
+			// Compiling the fixture can take longer than a handshake test on a
+			// busy builder. Use the enclosing Go test's lifetime for the build.
+			cmd := exec.CommandContext(t.Context(), "go", args...)
 			cmd.Dir = root
 			out, err := cmd.CombinedOutput()
 			if err == nil || !strings.Contains(string(out), guard+" guard accepted invalid certificate") {
@@ -330,16 +330,14 @@ func TestPinModesReenableAndDSM(t *testing.T) {
 			t.Fatalf("%+v %v", r, err)
 		}
 	})
-	t.Run("DSM-name", func(t *testing.T) {
-		d := b
-		d.Target = TargetDSM
-		d.Port = l.rp
-		wrong := l.leaf(NewKey(), []string{"attacker.example.com"}, true)
-		if got := v.Check(ctx, d, []*x509.Certificate{wrong.Leaf}); got != ReasonName {
+	t.Run("DSM-local-port", func(t *testing.T) {
+		d := PinBinding{Target: TargetDSM, Port: l.rp, Mode: ModeLocalDSM}
+		cert := l.leaf(NewKey(), []string{"rotated.example.com"}, true)
+		if got := v.Check(ctx, d, []*x509.Certificate{cert.Leaf}); got != "" {
 			t.Fatal(got)
 		}
-		good := l.leaf(NewKey(), approvedNames, true)
-		if got := v.Check(ctx, d, []*x509.Certificate{good.Leaf}); got != "" {
+		d.Port = l.ap
+		if got := v.Check(ctx, d, []*x509.Certificate{cert.Leaf}); got != ReasonRefMissing {
 			t.Fatal(got)
 		}
 	})

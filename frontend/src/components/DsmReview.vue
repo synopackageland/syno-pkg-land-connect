@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The DSM certificate review as a provider page's own callout; the Home
+// The DSM endpoint review as a provider page's own callout; the Home
 // lists the same review under Needs attention (connect/dsmReview.ts).
 import {onMounted,onUnmounted} from 'vue'
 import {Button,Callout} from '@synopackageland/ui'

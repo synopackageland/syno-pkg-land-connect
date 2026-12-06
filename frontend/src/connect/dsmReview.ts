@@ -1,4 +1,4 @@
-// A changed DSM certificate has one review action in every surface. Inspection
+// An unapproved DSM endpoint has one review action in every surface. Inspection
 // repairs an already-valid route; trust refreshes shared status before success.
 import {failureToast} from './errorToast'
 import {computed,ref} from 'vue'
@@ -14,12 +14,11 @@ export function useDsmReview(provider:DsmReviewProvider){
  const toast=useToast()
  const t=(key:string)=>translate(s.ctx.locale,'apps.'+key)
  const scope=provider==='tailscale'?'private' as const:'public' as const
- // Tailscale's own wording (dsmReview.private.*); Cloudflare keeps the original keys.
  const portChange=computed(()=>s.connectionFor(provider)?.dsmPortChange)
  const text=(key:'title'|'line'|'current'|'action')=>{
   const change=portChange.value
   if(change&&key!=='current')return t(`dsmPortChange.${key}`).replace('{from}',String(change.from)).replace('{to}',String(change.to))
-  return t(scope==='private'&&key!=='action'?`dsmReview.private.${key}`:`dsmReview.${key}`)
+  return t(`dsmReview.${key}`)
  }
  const needed=computed(()=>!s.statusUnavailable.value&&(dsmNeedsReview(s.connectionFor(provider))||s.dsmErrorProvider.value===provider))
  const review=ref<DsmInspection>()

@@ -454,14 +454,6 @@ func run() (runErr error) {
 	})
 	defer appOwner.Close()
 	m.trustDSM = appOwner.TrustDSMFirstUse
-	m.dsmDetails = func() *connector.TrustedCertificate {
-		state, err := approvalStore.Load()
-		if err != nil || state.DSM == nil || state.DSM.Certificate == nil {
-			return nil
-		}
-		c := state.DSM.Certificate
-		return &connector.TrustedCertificate{Issuer: c.Issuer, Expires: c.Expires, CertSHA256: c.CertSHA256}
-	}
 	ts.AppMappings = appOwner.PrivateMappings
 	if e := cf.SetAppTargets(appOwner); e != nil {
 		return e

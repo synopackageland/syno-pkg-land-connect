@@ -90,7 +90,6 @@ async function forget(){
    <SupervisionState v-if="status?.supervision" :snapshot="status.supervision" :provider="provider" :locale="s.ctx.locale" :busy="s.busy.value" @retry="s.connectProvider({provider,retry:true})" />
    <NetBirdLoginTrust v-if="provider==='netbird'" />
    <DsmReview v-if="dsmNeedsReview(status)" :provider="provider as DsmReviewProvider" />
-   <KeyValueRow v-if="s.trustedDsm.value" :label="t('apps.dsmReview.trusted')" data-dsm-trusted>{{s.trustedDsm.value.issuer}} · {{t('apps.cert.expires')}} {{s.trustedDsm.value.notAfter.slice(0,10)}}</KeyValueRow>
    <ProviderPath v-if="path" :provider="provider" :check="observedState==='connected'?check:undefined" />
    <Callout v-if="signingIn" tone="warning" :title="t('attention.signIn')" :data-login-fallback="fallback||undefined">{{t(fallback?(s.loginFallback.value?.reason==='closed'?'connect.login.closed':'connect.login.blocked'):'attention.signInLine')}}<template #actions><Button v-if="loginURL" variant="primary" size="sm" data-login-action @click="login">{{fallback?t('connect.login.open'):loginLabel}}</Button></template></Callout>
    <!-- A blocked sign-in window leaves its address on the page, not inside the closable notice. -->

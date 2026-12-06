@@ -25,8 +25,7 @@ type Certificate struct {
 	PreviousNames []string            `json:"previousNames,omitempty"`
 	SPKI          string              `json:"spki,omitempty"`
 	PreviousSPKI  string              `json:"previousSpki,omitempty"`
-	// CertSHA256 is descriptive for Apps. DSM also pins the exact leaf, so
-	// renewal or replacement requires a fresh trust decision.
+	// CertSHA256 describes the certificate of an independently listening App.
 	CertSHA256 string `json:"certSha256,omitempty"`
 	Issuer     string `json:"issuer"`
 	Expires    string `json:"notAfter"`
@@ -218,7 +217,7 @@ func (s *Service) open(ctx context.Context, packages []string, kind, token strin
 		if approval.Scope.Binding.Port != app.Port || approval.Scope.Binding.Summary != app.Summary {
 			return Mutation{}, ErrInvalid
 		}
-		if previous != nil && previous.Binding.Pin.Mode != approval.Scope.Binding.Pin.Mode {
+		if previous != nil && !previous.Binding.canReenable(approval.Scope.Binding) {
 			return Mutation{}, ErrInvalid
 		}
 		approvals = append(approvals, approval)

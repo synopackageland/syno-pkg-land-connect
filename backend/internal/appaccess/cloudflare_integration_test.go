@@ -74,26 +74,48 @@ func TestNativeEntryReenableWithProductionCloudflareResolver(t *testing.T) {
 	if _, err := f.api.Reenable(ctx, apps.ReenableRequest{Package: "ExampleApp", Scope: apps.Public, Approval: &a}); err != nil {
 		t.Fatal("retry did not recover", err)
 	}
-	// A real certificate change must still stop activation and offer the
-	// existing replacement-trust review, after which a fresh App retry works.
+	// Rotation between inspection and confirmation cannot invalidate a DSM-hosted entry.
 	if err := f.owner.Lifecycle().Close(ctx, "ExampleApp", apps.Public, "admin_paused"); err != nil {
 		t.Fatal(err)
 	}
-	f.dsm.cert.Store(testCertificate(t))
 	a = inspect(t, f, "ExampleApp", apps.Public)
-	if _, err := f.api.Reenable(ctx, apps.ReenableRequest{Package: "ExampleApp", Scope: apps.Public, Approval: &a}); connector.ErrorCode(err) != "pin_proxy_required" {
-		t.Fatal("real certificate change did not require review", err)
+	f.dsm.cert.Store(testCertificate(t))
+	if _, err := f.api.Reenable(ctx, apps.ReenableRequest{Package: "ExampleApp", Scope: apps.Public, Approval: &a}); err != nil {
+		t.Fatal("rotation blocked reenable", err)
 	}
-	review, err := f.api.InspectDSM(ctx, apps.DSMInspectRequest{Scope: apps.Public})
-	if err != nil || review.DSM == nil || review.DSM.Pin.Previous == nil {
-		t.Fatal("no actionable replacement review", review, err)
+
+	// A pre-upgrade proxy persisted this pause when it saw the old S pin fail.
+	if err := f.store.Update(ctx, func(s *apps.State) error {
+		sc := s.Apps["ExampleApp"].Public
+		sc.State, sc.Reason = apps.Paused, "cert_mismatch"
+		sc.Binding.Pin = apps.Pin{Mode: "S", SPKI: strings.Repeat("a", 64)}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
 	}
-	if _, err := f.api.SetDSM(ctx, apps.DSMRequest{Scope: apps.Public, DSM: review.DSM, Token: review.Token}); err != nil {
+	if err := f.owner.Lifecycle().Recover(ctx); err != nil {
+		t.Fatal(err)
+	}
+	state, err = f.store.Load()
+	if err != nil || state.Apps["ExampleApp"].Public.State != apps.Active {
+		t.Fatal("old certificate pause survived recovery", err)
+	}
+	scope = state.Apps["ExampleApp"].Public
+	if code, _, err := request(t, f.store.Dir, scope.Socket, scope.Authority, "/synopkgland/ExampleApp/"); err != nil || code != 200 {
+		t.Fatal("recovered DSM-hosted app did not forward", code, err)
+	}
+
+	// Leaving DSM's listener requires a fresh pin for the independent App.
+	writeMetadata(t, f.discovery.PackagesDir, "ExampleApp", f.app.port)
+	if err := f.owner.FollowEntries(ctx); err != nil {
 		t.Fatal(err)
 	}
 	a = inspect(t, f, "ExampleApp", apps.Public)
+	if a.Pin.Mode != string(apps.ModeS) || a.Pin.SPKI != apps.SPKI(f.app.cert.Load().Leaf) {
+		t.Fatal("local DSM trust leaked to a separate listener", a.Pin)
+	}
 	if _, err := f.api.Reenable(ctx, apps.ReenableRequest{Package: "ExampleApp", Scope: apps.Public, Approval: &a}); err != nil {
-		t.Fatal("review/retry did not recover changed trust", err)
+		t.Fatal("confirmed independent App pin was rejected", err)
 	}
 }
 
@@ -243,7 +265,7 @@ func TestWiringDSMOnlyApprovalBringsUpCloudflareDomain(t *testing.T) {
 		t.Fatal("cloudflared started without an approved DSM target")
 	}
 	review, err := f.api.InspectDSM(ctx, apps.DSMInspectRequest{Scope: apps.Public})
-	if err != nil || review.DSM == nil || review.Token == "" || review.DSM.Port != f.dsm.port || review.DSM.Pin.Mode != "S" || review.DSM.Pin.SPKI == "" || review.DSM.Pin.CertSHA256 == "" || review.DSM.Pin.Issuer == "" {
+	if err != nil || review.DSM == nil || review.Token == "" || review.DSM.Port != f.dsm.port || review.DSM.Pin.Mode != string(apps.ModeLocalDSM) {
 		t.Fatalf("review: %+v %v", review, err)
 	}
 	if state, _ := f.store.Load(); state.DSM != nil {
@@ -336,14 +358,10 @@ func TestWiringRevokedDSMPinFailsRunningCloudflareDomain(t *testing.T) {
 	if alive || commands.count() != 1 {
 		t.Fatal("cloudflared kept the revoked ingress or restarted", alive, commands.count())
 	}
-	// A replacement certificate needs review; an unchanged certificate now
-	// repairs the route without asking for a second trust decision.
+	// Returning to the approved port recovers even with a different certificate.
 	f.dsm.cert.Store(testCertificate(t))
-	if review, err = f.api.InspectDSM(ctx, apps.DSMInspectRequest{Scope: apps.Public}); err != nil || review.DSM == nil {
-		t.Fatal("changed DSM did not ask for review", review, err)
-	}
-	if _, err = f.api.SetDSM(ctx, apps.DSMRequest{Scope: apps.Public, DSM: review.DSM, Token: review.Token}); err != nil {
-		t.Fatal(err)
+	if review, err = f.api.InspectDSM(ctx, apps.DSMInspectRequest{Scope: apps.Public}); err != nil || review.DSM != nil {
+		t.Fatal("endpoint repair asked for certificate review", review, err)
 	}
 	if s := tunnel.Status(); s.State == "failed" || s.Code != "" || commands.count() != 2 {
 		t.Fatalf("approval left the domain failed: %+v %d", s, commands.count())
@@ -430,7 +448,7 @@ func TestUpgradeDomainWithNoPinRecoversOnAdminReconnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	state, err := f.store.Load()
-	if err != nil || state.DSM == nil || state.DSM.Public == nil || state.DSM.Pin.CertSHA256 == "" {
+	if err != nil || state.DSM == nil || state.DSM.Public == nil || state.DSM.Pin.Mode != string(apps.ModeLocalDSM) {
 		t.Fatal("reconnect left no trusted target", state.DSM, err)
 	}
 	if got := tunnel.Status(); got.State == "failed" || got.Code != "" || commands.count() != 1 {

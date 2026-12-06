@@ -69,17 +69,11 @@ func (e *Engine) InspectDSMName(ctx context.Context) (apps.Approval, error) {
 			return apps.Approval{}, err
 		}
 	}
-	if err = e.verifyRetainedDSM(ctx, state.DSM, apps.Public, host); err != nil {
+	if err := e.verifyRetainedDSM(ctx, state.DSM, apps.Public, host); err != nil {
 		return apps.Approval{}, err
 	}
-	old := apps.PinBinding{Provider: ep.Provider, Target: apps.TargetDSM, Scope: apps.Public, Port: state.DSM.Port, Authority: ep.Authority, Mode: apps.Mode(state.DSM.Pin.Mode), SPKI: state.DSM.Pin.SPKI, Names: state.DSM.Pin.Names, CertSHA256: state.DSM.Pin.CertSHA256}
-	target := old
-	target.Authority = host
-	target.Socket = ""
-	target, cert, err := e.proposal(ctx, target, &old)
-	if err != nil {
-		return apps.Approval{}, err
-	}
+	target := apps.PinBinding{Provider: ep.Provider, Target: apps.TargetDSM, Scope: apps.Public, Port: state.DSM.Port, Authority: host, Mode: apps.ModeLocalDSM}
+	cert := apps.Certificate{Mode: string(target.Mode)}
 	return apps.Approval{Kind: apps.Public, ReuseName: connector.ReuseFor(ctx, host), DSM: &apps.DSMApproval{Hostname: host, Port: target.Port, Pin: cert}, DSMTarget: &target}, nil
 }
 

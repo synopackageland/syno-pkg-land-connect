@@ -91,3 +91,14 @@ func TestNameInUseFindsAnyExistingRecord(t *testing.T) {
 		t.Fatalf("error = %v", e)
 	}
 }
+
+func TestCloudflareAPIRefusesUntrustedTLSBeforeSendingToken(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("Cloudflare client sent a request over untrusted TLS")
+	}))
+	defer server.Close()
+	_, err := (API{Base: server.URL}).ZoneName(context.Background(), signedIn())
+	if !errors.Is(err, errAPI) {
+		t.Fatalf("untrusted TLS: %v", err)
+	}
+}

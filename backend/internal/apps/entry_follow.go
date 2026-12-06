@@ -48,6 +48,12 @@ func FollowEntries(ctx context.Context, l Lifecycle, d Discovery) error {
 		candidate := t
 		candidate.Scope.Binding = Binding{Protection: &protection, Entry: &next, Port: port, Summary: summary, Pin: old.Pin}
 		reason := ""
+		if next.Path != "" {
+			candidate.Scope.Binding.Pin = Pin{Mode: string(ModeLocalDSM)}
+		} else if old.Pin.validLocalDSM() {
+			// A new independent listener has no approved App pin yet.
+			reason = "entry_changed"
+		}
 		if old.Entry == nil || summary != old.Summary || g.External.Connect == "none" {
 			reason = "protection_changed"
 		}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Needs attention: shown only while something is wrong, one Callout per
 // thing with its one action. It gathers what the Home used to spread over
-// separate callouts: DSM's certificate review for Cloudflare and Tailscale,
+// separate callouts: DSM endpoint review for Cloudflare and Tailscale,
 // a way that failed or waits for a sign-in or approval, and a workers.dev
 // token that stopped working.
 import {computed} from 'vue'
@@ -33,7 +33,6 @@ function open(item:AttentionItem){
  if(item.kind==='workers')openFreeLink(s)
  else s.go(item.provider as ShellPage)
 }
-// The item's one action: review DSM's certificate here, else open the way's page.
 function action(item:AttentionItem){
  return {label:t('home.attention.open').replace('{way}',t(nameKey(item))),'data-attention-open':'',onClick:()=>open(item)}
 }

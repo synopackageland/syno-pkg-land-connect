@@ -7,9 +7,8 @@ import (
 	"errors"
 )
 
-// TrustDSMFirstUse is called only by an administrator's connect request, never
-// restore, health repair or polling. A retained pin (including a withdrawn
-// endpoint) is a trust history: reconnect must never replace it.
+// TrustDSMFirstUse records the detected loopback HTTPS port during an
+// administrator's first connect. A later port change needs approval.
 func (e *Engine) TrustDSMFirstUse(ctx context.Context) error {
 	state, err := e.cfg.Store.Load()
 	if err != nil || state.DSM != nil {
@@ -19,23 +18,21 @@ func (e *Engine) TrustDSMFirstUse(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	b, cert, err := e.proposal(ctx, apps.PinBinding{Target: apps.TargetDSM, Port: port, Authority: "localhost"}, nil)
+	b, _, err := e.proposal(ctx, apps.PinBinding{Target: apps.TargetDSM, Port: port, Authority: "localhost"}, nil)
 	if err != nil {
 		return err
 	}
-	b.CertSHA256 = cert.CertSHA256
 	return e.cfg.Store.Update(ctx, func(s *apps.State) error {
 		if s.DSM != nil {
 			return nil
 		}
-		s.DSM = &apps.DSMState{Port: port, Pin: pin(b), Certificate: &apps.TrustedCertificate{Issuer: cert.Issuer, Expires: cert.Expires, CertSHA256: cert.CertSHA256}}
+		s.DSM = &apps.DSMState{Port: port, Pin: pin(b)}
 		_, err := s.Revision()
 		return err
 	})
 }
 
-// BindTrustedDSM supplies a provider endpoint from the retained trust. It can
-// reuse an unchanged certificate in either scope, but cannot establish trust.
+// BindTrustedDSM binds the provider authority to the retained local DSM port.
 // No provider call here: the caller may hold its own runtime lock.
 func (e *Engine) BindTrustedDSM(ctx context.Context, kind, authority string) error {
 	// Lifecycle activation/withdrawal already holds the state writer lock.
@@ -62,7 +59,7 @@ func (e *Engine) BindTrustedDSM(ctx context.Context, kind, authority string) err
 	err = e.cfg.Store.Update(ctx, func(s *apps.State) error {
 		d := s.DSM
 		if d == nil {
-			return connector.Coded("pin_proxy_required", "DSM certificate review required")
+			return connector.Coded("pin_proxy_required", "DSM endpoint approval required")
 		}
 		if err := e.verifyRetainedDSM(ctx, d, kind, authority); err != nil {
 			return err
@@ -104,8 +101,7 @@ func (e *Engine) BindTrustedDSM(ctx context.Context, kind, authority string) err
 	return e.activateProxies(apps.Target{Kind: kind})
 }
 
-// verifyRetainedDSM checks that the retained trust still matches DSM's port
-// and certificate; a change needs the certificate review.
+// verifyRetainedDSM preserves the approved port and checks live loopback TLS.
 func (e *Engine) verifyRetainedDSM(ctx context.Context, d *apps.DSMState, kind, authority string) error {
 	port, err := e.dsmHTTPSPort(ctx)
 	if err != nil {
@@ -114,12 +110,9 @@ func (e *Engine) verifyRetainedDSM(ctx context.Context, d *apps.DSMState, kind, 
 	if d.Port != port {
 		return connector.DSMPortChanged(d.Port, port)
 	}
-	b := apps.PinBinding{Target: apps.TargetDSM, Scope: kind, Port: d.Port, Authority: authority, Mode: apps.Mode(d.Pin.Mode), Names: d.Pin.Names, SPKI: d.Pin.SPKI, CertSHA256: d.Pin.CertSHA256}
+	b := apps.PinBinding{Target: apps.TargetDSM, Scope: kind, Port: d.Port, Authority: authority, Mode: apps.ModeLocalDSM}
 	if err := e.cfg.Verifier.VerifyTarget(ctx, b); err != nil {
-		if apps.ReasonOf(err) == "" {
-			return dsmHTTPSUnavailable(err)
-		}
-		return connector.Coded("pin_proxy_required", "DSM certificate changed")
+		return dsmHTTPSUnavailable(err)
 	}
 	return nil
 }

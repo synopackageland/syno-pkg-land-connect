@@ -487,7 +487,8 @@ func TestEveryPauseClosesStreamsAndWebSockets(t *testing.T) {
 				t.Cleanup(l.app.Close)
 				b := l.binding()
 				if reason == "dsm_port_changed" {
-					b.Target = TargetDSM
+					b.Target, b.Mode, b.Names = TargetDSM, ModeLocalDSM, nil
+					l.opts.ReferencePort = func() (int, error) { return l.ap, nil }
 				}
 				run := startPin(t, l, b, "tailscale", nil)
 				c, err := net.Dial("unix", run.sock)
