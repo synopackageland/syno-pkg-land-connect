@@ -25,7 +25,7 @@ export function homeMode(o: {read: boolean; unavailable: boolean; lanes: number;
   return o.unavailable ? 'unknown' : 'first'
 }
 
-/** One thing to fix, with its one action: review DSM's certificate, or open the way's page. */
+/** Each attention item opens a DSM connection review or a provider page. */
 export type AttentionItem =
   | {id: string; kind: 'dsm'; provider: DsmReviewProvider}
   | {id: string; kind: 'way'; provider: Method; state: 'failed' | 'needs-login' | 'needs-machine-auth'; code?: string}

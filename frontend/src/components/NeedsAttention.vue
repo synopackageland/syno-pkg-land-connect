@@ -33,7 +33,6 @@ function open(item:AttentionItem){
  if(item.kind==='workers')openFreeLink(s)
  else s.go(item.provider as ShellPage)
 }
-// The item's one action: review DSM's certificate here, else open the way's page.
 function action(item:AttentionItem){
  return {label:t('home.attention.open').replace('{way}',t(nameKey(item))),'data-attention-open':'',onClick:()=>open(item)}
 }

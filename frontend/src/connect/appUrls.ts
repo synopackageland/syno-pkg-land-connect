@@ -163,10 +163,7 @@ export interface Approval {
 /** DSM alone, for a provider that routes DSM without any App; dsm is absent when nothing needs review. */
 export interface DsmInspection {scope: Scope; dsm?: {hostname?:string;port: number; pin: PinView}; token?: string}
 
-/**
- * A provider status that fails because DSM has no approved certificate yet:
- * DSM-only remote access, or an upgrade from before DSM needed approval.
- */
+/** A provider needs approval for the local DSM endpoint before it can serve. */
 export function dsmNeedsReview(status: {state?: string; code?: string;apply?:{code?:string}} | undefined): boolean {
   return status?.code === 'pin_proxy_required'||status?.apply?.code==='pin_proxy_required'
 }
