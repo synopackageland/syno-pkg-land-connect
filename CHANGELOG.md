@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-0194
 
+- Connect Center now installs on DSM 7.1.1 and later. On systems missing the Login Portal API, enter an app URL manually or choose a detected service
+- On DSM 7.2 or later, upgrade Connect first and install Syno Connect Mobile for the phone page, connection guide and `/m`
+- Remove the old phone Home Screen icon and add it again from Mobile’s `/m`. You may need to re-add saved NAS devices
 - Connect keeps serving DSM and its native App paths when the local HTTPS certificate renews or changes, including self-signed and private-CA certificates. Existing own domains recover automatically on upgrade.
 
 ## 0.1.0-0193

@@ -1,5 +1,5 @@
 // Phone: the phone browser page (m/index.html) on each way that reaches this
-// NAS's DSM, as the Overview's Phone section offers them in its picker. Every
+// NAS's DSM, as the Mobile home page offers them in its picker. Every
 // way Connect runs now gives one route, then DSM's own QuickConnect and DDNS
 // addresses, then DSM's own address (the one this browser uses, else a LAN
 // address). The QR

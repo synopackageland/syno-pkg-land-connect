@@ -58,8 +58,8 @@ def add_reminder(spk, renderer):
         temporary.unlink(missing_ok=True)
 
 
-def package_version():
-    manifest = (ROOT / 'dsm-package.yaml').read_text()
+def package_version(package=ROOT):
+    manifest = (package / 'dsm-package.yaml').read_text()
     version = re.search(r'^version: (\S+)$', manifest, re.M).group(1)
     build = int(re.search(r'^build: (\d+)$', manifest, re.M).group(1))
     return f'{version}-{build:04d}'
@@ -80,3 +80,13 @@ if __name__ == '__main__':
         inspection = subprocess.check_output([cli, 'inspect', str(spk), '--json'])
         (ROOT / 'dist' / (arch + '-inspection.txt')).write_bytes(inspection)
     subprocess.run(['node', '--test', 'tests/artifact.test.mjs'], check=True)
+
+    mobile = ROOT / 'packages/mobile'
+    cli_path = str(ROOT / cli)
+    for command in ['check', 'build']:
+        subprocess.run([cli_path, command, '--json'], cwd=mobile, check=True)
+    for arch in ['x86_64', 'aarch64', 'armv7']:
+        spk, = (mobile / 'dist').glob(f'SynoPkgConnectMobile-{package_version(mobile)}-{arch}.spk')
+        inspection = subprocess.check_output([cli_path, 'inspect', str(spk), '--json'], cwd=mobile)
+        (mobile / 'dist' / (arch + '-inspection.txt')).write_bytes(inspection)
+    subprocess.run(['python3', 'packages/mobile/test_artifacts.py'], check=True)

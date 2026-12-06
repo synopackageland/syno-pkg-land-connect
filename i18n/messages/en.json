@@ -1,4 +1,9 @@
 {
+  "mobile.installed": "Remove the old Home Screen icon and add /m again. You may need to add your NAS devices again",
+  "mobile.migration": "Install Syno Connect Mobile to use /m. Remove the old Home Screen icon and add /m again. You may need to add your NAS devices again",
+  "mobile.requires": "The /m phone link requires Syno Connect Mobile and DSM 7.2 or later",
+  "mobile.store": "Open Package Center",
+  "apps.custom.portal.unavailable": "DSM does not advertise Login Portal suggestions on this system. Enter an app URL or select a detected service",
   "error.admin_required": "Sorry, this user account has not been assigned proper privileges to perform this action",
   "error.network": "Connection failed. Please check your network settings",
   "error.connect_stopped": "Syno Connect Center stopped after crashing several times. Stop it in Package Center, then run it again",

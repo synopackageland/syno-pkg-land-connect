@@ -1,4 +1,4 @@
-// Phone section screenshots of the real Vue UI (the Overview's Phone section,
+// Phone section screenshots of the real Vue UI (the Mobile home page,
 // on Connect's ways or the Local network) with synthetic, public-safe answers. No DSM,
 // Cloudflare, NetBird or Tailscale is contacted. Each shot decodes nothing
 // itself; tests/phone-qr-decode.py checks the codes in the PNGs.
@@ -15,7 +15,7 @@ await mkdir(out,{recursive:true})
 const entry='/__phone-card-fixture.js'
 const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Phone panel</title><style>html,body{height:100%;margin:0}#app{width:100%;height:100%}</style></head><body><div id="app"></div><script type="module" src="'+entry+'"></script></body></html>'
 const fixture=`
-import {mount} from '/src/main.ts'
+import {mount} from '/src/mobile/main.ts'
 import {createStandaloneContext} from '@synopackageland/sdk'
 const q=new URLSearchParams(location.search)
 const lanOnly=q.get('s')==='lan'||q.get('s')==='none'
@@ -28,7 +28,7 @@ const connections=lanOnly?[]:q.get('s')==='cf'?cfOnly:quick?[{provider:'cloudfla
  {provider:'netbird',state:'connected',netbirdFQDN:'netbird.example.com',netbirdIP:'192.0.2.22',endpoints:[{url:'http://192.0.2.22:5000/',public:false,localPort:5000},{url:'http://netbird.example.com:5000/',public:false,localPort:5000}],shareUrl:''},
  {provider:'ipv6',state:'disconnected',shareUrl:''},
 ]
-mount(document.querySelector('#app'),createStandaloneContext({displayName:'Syno Connect Center',locale:q.get('l')||'en',user:{name:'Administrator',isAdmin:true},
+const ctx=createStandaloneContext({displayName:'Syno Connect Mobile',locale:q.get('l')||'en',user:{name:'Administrator',isAdmin:true},
  async call(method,params){
   if(method==='app.status')return {admin:true,nasName:'DiskStation'}
   if(method==='phone.addnas')return {name:'DiskStation',ports:true,addresses:[{url:'https://192.0.2.20:5001',kind:'lan',sha256:pin}]}
@@ -41,7 +41,14 @@ mount(document.querySelector('#app'),createStandaloneContext({displayName:'Syno 
   if(method==='apps.list')return {apps:[],private:{available:false},public:{available:false,connected:false}}
   if(method==='binaries.status')return {product:params?.product,current:'1.0.0',phase:'idle'}
   return {provider:'fake',state:'disconnected',simulation:true,shareUrl:''}
- }}))
+ }})
+const ordinaryFetch=window.fetch.bind(window)
+window.fetch=async(url,init)=>{
+ if(url!=='/webman/3rdparty/SynoPkgConnect/cgi/api.cgi')return ordinaryFetch(url,init)
+ const {method,params}=JSON.parse(init.body)
+ return Response.json({success:true,data:await ctx.call(method,params)})
+}
+mount(document.querySelector('#app'),ctx)
 `
 const narrow={width:390,height:844}
 const medium={width:1000,height:900}
@@ -59,7 +66,7 @@ const shots=[
  {name:'11-cloudflare-zh-TW-medium',q:'s=cf&l=zh-TW',size:medium},
  {name:'12-cloudflare-en-wide',q:'s=cf',size:{width:1600,height:1000}},
 ]
-const server=await createServer({root,configFile:resolve(root,'vite.config.ts'),server:{host:'127.0.0.1',port:0,allowedHosts:['nas.example.com']},
+const server=await createServer({root,mode:'mobile',configFile:resolve(root,'vite.config.ts'),server:{host:'127.0.0.1',port:0,allowedHosts:['nas.example.com']},
  plugins:[{name:'phone-card-local-fixture',
   resolveId(id){if(id===entry)return id},
   load(id){if(id===entry)return fixture},
@@ -96,7 +103,7 @@ try{
   await page.locator(shot.viewport?'[data-phone-way]':'[data-home-phone]').first().evaluate(e=>e.scrollIntoView({block:'start'}))
   // Catalog screenshots carry only the synthetic fixture and its documentation IP range.
   for(const url of await page.locator('[data-phone-route-url]').allTextContents())
-   if(!/^https?:\/\/(?:192\.0\.2\.\d+|(?:[a-z-]+\.)*example\.(?:com|workers\.dev))(?::\d+)?(?:\/m|\/webman\/3rdparty\/SynoPkgConnect\/m\/index\.html)$/.test(url))throw new Error('Non-catalog address: '+url)
+   if(!/^https?:\/\/(?:192\.0\.2\.\d+|(?:[a-z-]+\.)*example\.(?:com|workers\.dev))(?::\d+)?\/m$/.test(url))throw new Error('Non-catalog address: '+url)
   await page.waitForTimeout(400)
   await page.screenshot({path:resolve(out,shot.name+'.png')})
   if(errors.length)throw new Error(`${shot.name}: ${errors.join('; ')}`)

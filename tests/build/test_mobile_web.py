@@ -101,24 +101,29 @@ class MobileWebTests(unittest.TestCase):
     def test_the_manifest_ignore_names_the_entry_bundle(self):
         bundle = mobile_web.entry_bundle()
         self.assertIn(bundle, mobile_web.check()['files'])
-        self.assertIn(f'file: "app/{mobile_web.SERVED}/{bundle}"', (ROOT / 'dsm-package.yaml').read_text())
+        self.assertIn(f'file: "app/{mobile_web.SERVED}/{bundle}"', (ROOT / 'packages/mobile/dsm-package.yaml').read_text())
 
     def test_install_puts_the_page_under_app_m(self):
         with tempfile.TemporaryDirectory() as directory:
             mobile_web.install(directory)
             self.assertTrue((Path(directory) / 'm/index.html').is_file())
             self.assertTrue((Path(directory) / 'm/build.json').is_file())
+            bundle = (Path(directory) / 'm' / mobile_web.entry_bundle()).read_text()
+            self.assertIn("'/webman/3rdparty/SynoPkgConnect/cgi/api.cgi'", bundle)
+            self.assertNotIn("n?n[1]:'SynoPkgConnect'", bundle)
 
     def test_the_installed_manifest_opens_the_fixed_address(self):
         with tempfile.TemporaryDirectory() as directory:
             mobile_web.install(directory)
             manifest = json.loads((Path(directory) / 'm/manifest.webmanifest').read_text())
-            self.assertEqual(manifest['start_url'], '/webman/3rdparty/SynoPkgConnect/m/index.html')
-            self.assertEqual(manifest['scope'], '/webman/3rdparty/SynoPkgConnect/')
+            self.assertEqual(manifest['start_url'], '/webman/3rdparty/SynoPkgConnectMobile/m/index.html')
+            self.assertEqual(manifest['scope'], '/webman/3rdparty/SynoPkgConnectMobile/')
+            self.assertEqual(manifest['id'], manifest['start_url'])
+            self.assertEqual(manifest['name'], 'Syno Connect Mobile')
             self.assertEqual(manifest['display'], 'standalone')
             mobile_web.check()
-        stable = (ROOT / 'dsm-package.yaml').read_text()
-        self.assertRegex(stable, r'stable_pages:\n\s+m: m/index.html')
+        stable = (ROOT / 'packages/mobile/dsm-package.yaml').read_text()
+        self.assertRegex(stable, r'stable_pages:.*m: m/index.html')
 
 
 if __name__ == '__main__':

@@ -15,7 +15,7 @@
 // It writes one webp per screen and spots.json, where the phone's buttons
 // sit in percent of the screen (PhoneFrame.vue places its buttons there):
 // Home and spots.json into the bundle's assets (frontend/src/assets/phone),
-// every other screen into frontend/public/phone, which the build copies as
+// every other screen into packages/mobile/public/phone, which the build copies as
 // is and the phone loads only when it shows that screen. An output-dir
 // takes all of them.
 // Run after updating vendor/mobile-web:
@@ -40,8 +40,8 @@ const icons = homeOnly ? undefined : resolve(process.argv[2])
 const shots = homeOnly ? undefined : resolve(process.argv[3])
 const outArg = homeOnly ? process.argv[3] : process.argv[4]
 const out = resolve(outArg ?? join(repo, 'frontend/src/assets/phone'))
-const shelf = resolve(outArg ?? join(repo, 'frontend/public/phone'))
-const PAGE = '/webman/3rdparty/SynoPkgConnect/m/'
+const shelf = resolve(outArg ?? join(repo, 'packages/mobile/public/phone'))
+const PAGE = '/webman/3rdparty/SynoPkgConnectMobile/m/'
 const HOST = 'diskstation.local'
 const GiB = 1024 ** 3
 // The phone's screen in CSS px below its status bar, captured at 3x

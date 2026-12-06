@@ -125,11 +125,11 @@ export function currentLocation(loc: Pick<Location, 'protocol' | 'hostname' | 'p
 }
 
 /**
- * The address Connect shows, copies and puts in QR codes. DSM's nginx
+ * The address Mobile shows, copies and puts in QR codes. DSM's nginx
  * redirects /m (ui.short_paths) to the stable page
- * /webman/3rdparty/SynoPkgConnect/m/index.html (ui.stable_pages), which
+ * /webman/3rdparty/SynoPkgConnectMobile/m/index.html (ui.stable_pages), which
  * forwards to m/ in the current build, so a saved link or home-screen icon
- * keeps working after Connect is updated. The long address still works.
+ * keeps working after Mobile is updated.
  */
 export const BROWSER_PATH = '/m'
 export const browserPath = (): string => BROWSER_PATH

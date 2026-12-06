@@ -10,9 +10,8 @@
 // External Access. "Compare all ways" stays folded at the bottom of both.
 // Which view shows follows the backend's state alone. Every lane with an
 // address lists it the same way (copy, open, QR), QuickConnect and DDNS
-// included. Under the topology, the Phone section picks one of those
-// addresses for the phone browser page; while no way gives one, a Local
-// network lane on DSM's own address does.
+// included. When no remote address is available, the Local network lane
+// offers DSM's own address.
 import {computed,nextTick,ref,watch,type Component} from 'vue'
 import {Button,Callout,ConnectionTopology,DataTable,EmptyState,Link,SectionSkeleton,SettingsSection,Space,Tag,useToast,type TagAppearance,type TopologyLane,type TopologyNode} from '@synopackageland/ui'
 import {Cloud,Globe,KeyRound,Link2,Monitor,Network,Router,Server,Shield,Signpost,Smartphone,Users,Waypoints,Wifi} from '@lucide/vue'
@@ -31,8 +30,8 @@ import UrlCard from '../components/UrlCard.vue'
 import NeedsAttention from '../components/NeedsAttention.vue'
 import NoWayPicture from '../components/NoWayPicture.vue'
 import SettingUp from '../components/SettingUp.vue'
-import {usePhoneHome} from '../connect/phoneHome'
-import PhoneSection from '../components/phone/PhoneSection.vue'
+import {usePhoneRoutes} from '../connect/phoneHome'
+import {packageCenterUrl,dsmLaunchURL} from '@synopackageland/sdk'
 import ReadyGate from './ReadyGate.vue'
 const s=useConnectState()
 const t=(key:string)=>translate(s.ctx.locale,key)
@@ -68,10 +67,8 @@ const lanes=computed(()=>[...ways.value,...[quickConnectLane(dsm.value.quickconn
 const mode=computed(()=>homeMode({read:(s.refreshes.value>0&&workersRead.value)||s.statusUnavailable.value,unavailable:s.statusUnavailable.value,lanes:ways.value.length,workers:workers.value}))
 // Phone: one section under the topology with a menu of every way's address;
 // while no way runs, a Local network lane on DSM's own address.
-const phone=usePhoneHome(s,workers,()=>({quickconnect:dsm.value.quickconnect?.url,ddns:dsm.value.ddns.flatMap(r=>r.url?[r.url]:[])}))
-// The header's Connect your phone opens the section and brings it into view.
-const phoneSection=ref<HTMLElement>()
-watch(s.phoneRequests,()=>{phone.setOpen(true);void nextTick(()=>phoneSection.value?.scrollIntoView({block:'start',behavior:'smooth'}))})
+const phone=usePhoneRoutes(s,workers,()=>({quickconnect:dsm.value.quickconnect?.url,ddns:dsm.value.ddns.flatMap(r=>r.url?[r.url]:[])}))
+const windowOrigin=window.location.origin
 const LOCAL='local'
 const localLane=computed<TopologyLane|undefined>(()=>!running.value.length&&phone.local.value?{id:LOCAL,source:{id:'from-local',label:t('overview.node.yourDevices'),icon:Smartphone},via:{id:'via-local',label:t('phone.route.local'),icon:Wifi},links:[{state:'active',label:t('phone.local.reach')},{state:'active',label:t('overview.nas.running')}]}:undefined)
 // The NAS name comes from the backend, even when this window uses a public address.
@@ -165,7 +162,12 @@ const download=(provider:string)=>provider==='tailscale'||provider==='netbird'?o
     <Space><Button data-home-add-way @click="s.openWizard()">{{t('home.addWay')}}</Button></Space>
    </Space>
   </template>
-  <div v-if="(mode==='first'||mode==='returning')&&phone.routes.value.length" ref="phoneSection"><PhoneSection :locale="s.ctx.locale" :routes="phone.routes.value" :route="phone.route.value" :open="phone.open.value" @pick="phone.pick" @update:open="phone.setOpen" /></div>
+  <Callout v-if="s.app.value?.mobile" tone="info" data-mobile-notice>
+   {{t(s.app.value.mobile.installed?'mobile.installed':s.app.value.mobile.supported?'mobile.migration':'mobile.requires')}}
+   <template v-if="s.app.value.mobile.supported" #actions>
+    <Link :href="s.app.value.mobile.installed?dsmLaunchURL(windowOrigin,'SynoPkgConnectMobile',{}):packageCenterUrl()" external>{{s.app.value.mobile.installed?'Syno Connect Mobile':t('mobile.store')}}</Link>
+   </template>
+  </Callout>
   <div ref="compare"><SettingsSection v-model:open="compareOpen" :title="t('home.compare')" data-choice-notes data-home-compare>
    <p>{{t('connect.home.help')}}</p>
    <DataTable :columns="columns" :rows="rows" row-key="id" mobile-view="auto" compact :fill="false" data-advisor-table />

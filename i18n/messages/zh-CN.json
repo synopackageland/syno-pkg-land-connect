@@ -1,4 +1,9 @@
 {
+  "mobile.installed": "请删除旧的主屏幕图标，再从 /m 添加到主屏幕。可能需要重新添加 NAS 设备",
+  "mobile.migration": "安装 Syno Connect Mobile 后即可使用 /m。请删除旧的主屏幕图标，再从 /m 添加到主屏幕。可能需要重新添加 NAS 设备",
+  "mobile.requires": "手机短网址 /m 需要 Syno Connect Mobile 和 DSM 7.2 或更高版本",
+  "mobile.store": "打开套件中心",
+  "apps.custom.portal.unavailable": "此系统不提供登录门户建议，可输入应用网址或选择检测到的服务",
   "error.admin_required": "抱歉，此用户帐户权限不足，无法执行此操作",
   "error.network": "无法联机，请检查你的网络设置",
   "error.connect_stopped": "Syno Connect Center 多次异常退出后已停止。请在套件中心停止后再运行",

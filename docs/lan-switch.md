@@ -15,7 +15,7 @@ own (usually self-signed) certificate when DSM redirects HTTP to HTTPS.
 
 - Connect's own page: a notice above the page, with a link that opens DSM's
   local address in a new tab.
-- The phone browser page (`/m`): a card on Home. Switching opens the same page
+- The Syno Connect Mobile browser page (`/m`): a card on Home. Switching opens the same page
   on DSM's local address and hands the NAS list over like any NAS switch
   (the mobile repository's `src/core/lan-switch`).
 - DSM's desktop is not covered: a package cannot add code to DSM's own pages.

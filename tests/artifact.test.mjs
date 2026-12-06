@@ -46,7 +46,7 @@ for(const arch of ['x86_64','aarch64','armv7'])test(`${arch} untouched C1 SPK in
  assert.match(read('scripts/preuninst').toString(),/exec .*daemon\/control" uninstall/);
  assert.doesNotMatch(read('scripts/preuninst').toString(),/\|\| true/);
  assert.doesNotMatch(read('conf/privilege').toString(),/"run-as"\s*:\s*"root"/);
- assert.match(info,/os_min_ver="7.2-64570"/);
+ assert.match(info,/os_min_ver="7.1.1-42962"/);
  assert.match(info,/displayname="Syno Connect Center"/);assert.match(info,/displayname_cht="Syno Connect Center"/);
  assert.match(info,/maintainer="Syno Package Land"/);assert.doesNotMatch(info,/native DSM package/);
  for(const suffix of ['', '_cht','_chs','_jpn','_krn','_ger','_fre','_spn','_ita']){
@@ -136,10 +136,10 @@ for(const arch of ['x86_64','aarch64','armv7'])test(`${arch} untouched C1 SPK in
  // build.py keeps the CLI's own `inspect --json`; its DSM 7 format section must be clean.
  const saved=JSON.parse(readFileSync(`dist/${arch}-inspection.txt`,'utf8')).data;
  assert.equal(saved.synopkgland,true);
- // The only warning is the reviewed ignore for the phone browser page's icon glyph map (dsm-package.yaml).
- const reviewed=w=>w.code==='SPK_UI_SECRET_IGNORED'&&/\/m\/_expo\/static\/js\/web\/index-[0-9a-f]+\.js$/.test(w.path);
- assert.deepEqual({...saved.dsm,warnings:saved.dsm.warnings.filter(w=>!reviewed(w))},{ok:true,errors:[],warnings:[]});
- assert.equal(saved.dsm.warnings.filter(reviewed).length,1);
+ assert.deepEqual(saved.dsm,{ok:true,errors:[],warnings:[]});
+ assert.ok(!execFileSync('tar',['-tf',spk],{encoding:'utf8'}).split('\n').includes('conf/resource'));
+ assert.doesNotMatch(list,/short-paths-nginx|m\/_expo|\/phone\/.*\.webp/);
+ assert.doesNotMatch(list,/ui\/m\/|\/m\/index\.html/);
  assert.equal(saved.publicUi.minified,true);
  assert.equal(saved.publicUi.sourceMapFree,true);
  assert.ok(saved.publicUi.bundles>0);

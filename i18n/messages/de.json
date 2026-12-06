@@ -1,4 +1,9 @@
 {
+  "mobile.installed": "Entfernen Sie das alte Startbildschirm-Symbol und fügen Sie /m erneut hinzu. Ihre NAS-Geräte müssen Sie eventuell neu hinzufügen",
+  "mobile.migration": "Installieren Sie Syno Connect Mobile für /m. Entfernen Sie das alte Startbildschirm-Symbol und fügen Sie /m erneut hinzu. Ihre NAS-Geräte müssen Sie eventuell neu hinzufügen",
+  "mobile.requires": "Für /m werden Syno Connect Mobile und DSM 7.2 oder höher benötigt",
+  "mobile.store": "Paket-Zentrum öffnen",
+  "apps.custom.portal.unavailable": "DSM bietet hier keine Anmeldeportal-Vorschläge an. Geben Sie eine App-URL ein oder wählen Sie einen erkannten Dienst",
   "error.admin_required": "Dieses Benutzerkonto verfügt nicht über die erforderlichen Berechtigungen, um diese Aktion durchzuführen",
   "error.network": "Verbindung fehlgeschlagen. Bitte überprüfen Sie Ihre Netzwerkeinstellungen",
   "error.connect_stopped": "Syno Connect Center wurde nach mehreren Abstürzen beendet. Im Paket-Zentrum stoppen und erneut ausführen",

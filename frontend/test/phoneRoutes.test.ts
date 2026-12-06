@@ -3,11 +3,14 @@
 // Overview's Phone section with its menu of ways (and the Local network lane).
 import {afterEach,expect,test,vi} from 'vitest'
 import {settle} from './support'
-import {fixture,t,connected} from './providerFixture'
+import {fixture as connectFixture,t,connected} from './providerFixture'
 import type {PhoneAddNasReply} from '../src/connect/phoneLink'
 import {bestRoute,localRoute,phoneRoutes,routeFor,routeNeed} from '../src/connect/phoneRoutes'
+import {mount as mountMobile} from '../src/mobile/main'
+import {createStandaloneContext} from '@synopackageland/sdk'
+import type {ConnectionStatus} from '../src/context'
 import {PHONE_CLOSED_KEY} from '../src/connect/phoneHome'
-afterEach(()=>{vi.restoreAllMocks();document.body.innerHTML='';localStorage.clear()})
+afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();document.body.innerHTML='';localStorage.clear()})
 
 const pin='0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
 const PAGE='/m'
@@ -89,19 +92,33 @@ class FakeObserver {
  seen(ratio:number){this.cb([{isIntersecting:ratio>0,intersectionRatio:ratio} as IntersectionObserverEntry],this as unknown as IntersectionObserver)}
 }
 
+function fixture(connections:ConnectionStatus[], handlers:Record<string,()=>unknown>){
+ const root=document.createElement('div');document.body.appendChild(root)
+ vi.stubGlobal('fetch', vi.fn(async (url:string,init:RequestInit)=>{
+  expect(url).toBe('/webman/3rdparty/SynoPkgConnect/cgi/api.cgi')
+  const {method}=JSON.parse(String(init.body))
+  const data=method==='connection.status'?{connections}:handlers[method]?.()
+  return new Response(JSON.stringify({success:true,data}),{status:200})
+ }))
+ const app=mountMobile(root,createStandaloneContext({locale:'en',call:async<T>()=>({admin:true} as T)}))
+ return {root,done(){app.unmount();root.remove()}}
+}
 const workersOff=()=>({connected:false,relayState:'disconnected'})
 const section=(root:ParentNode)=>root.querySelector<HTMLElement>('[data-home-phone]')
 const cards=(root:ParentNode)=>[...root.querySelectorAll<HTMLElement>('[data-overview] [data-url-card]')]
 const toggle=(root:ParentNode)=>section(root)!.querySelector<HTMLElement>('button[aria-expanded]')!
 
-test('address cards have Open and QR code, no Phone; one Phone section under the topology, open by default',async()=>{
+test('Connect address cards retain Open and QR code, while Mobile owns the open phone guide',async()=>{
  const f=fixture([ways.cloudflare],{'phone.addnas':()=>lan,'apps.workersstatus':workersOff})
  await settle(40)
- const [first]=cards(f.root)
+ const connect=connectFixture([ways.cloudflare])
+ await settle(40)
+ expect(section(connect.root)).toBeNull()
+ const [first]=cards(connect.root)
  expect(first.querySelector('[data-url-phone]')).toBeNull()
  expect(first.querySelector('[data-url-qr]')).toBeTruthy()
  expect(first.querySelector('[data-url-open]')).toBeTruthy()
- expect(f.root.querySelector('[data-overview] [data-phone-panel]')).toBeNull()
+ connect.done()
  const phone=section(f.root)!
  expect(phone.textContent).toContain(t('phone.section.title'))
  // No lead text: three columns, how to open it, the phone with a few short points, then adding it to the Home Screen.
@@ -135,8 +152,8 @@ test('address cards have Open and QR code, no Phone; one Phone section under the
  const again=fixture([ways.cloudflare],{'phone.addnas':()=>lan,'apps.workersstatus':workersOff})
  await settle(40)
  expect(toggle(again.root).getAttribute('aria-expanded')).toBe('false')
- // The header's Connect your phone opens it.
- again.root.querySelector<HTMLElement>('[data-phone-open]')!.click();await settle()
+ // The Mobile section can be expanded again.
+ toggle(again.root).click();await settle()
  expect(toggle(again.root).getAttribute('aria-expanded')).toBe('true')
  again.done()
 })
@@ -146,15 +163,15 @@ test('a private way names its app; with no remote route a Local network lane and
  await settle(40)
  const note=ts.root.querySelector<HTMLElement>('[data-home-phone] [data-phone-note]')!
  expect([note.dataset.phoneNote,note.textContent?.trim()]).toEqual(['tailscaleApp',t('phone.need.tailscaleApp')])
- // A way gives a route, so there is no Local network lane.
- expect(ts.root.querySelector('[data-overview]')?.textContent).not.toContain(t('phone.route.local'))
  ts.done()
  const f=fixture([],{'phone.addnas':()=>lan,'apps.workersstatus':workersOff})
  await settle(40)
- expect(f.root.querySelector('[data-home-first]')).toBeTruthy()
- const local=f.root.querySelector<HTMLElement>('[data-home-local]')!
+ const connect=connectFixture([],{'phone.addnas':()=>lan,'apps.workersstatus':workersOff})
+ await settle(40)
+ const local=connect.root.querySelector<HTMLElement>('[data-home-local]')!
  expect(local.textContent).toContain(t('phone.route.local'))
  expect(local.querySelector<HTMLInputElement>('[data-url-card] input')?.value).toBe('https://192.168.1.20:5001')
+ connect.done()
  expect(f.root.querySelector('[data-home-phone] [data-phone-route-url]')?.textContent).toBe('https://192.168.1.20:5001'+PAGE)
  const need=f.root.querySelector<HTMLElement>('[data-home-phone] [data-phone-note]')!
  expect([need.dataset.phoneNote,need.textContent?.trim()]).toEqual(['sameNetwork',t('phone.need.sameNetwork')])
@@ -209,4 +226,41 @@ test('the phone demo shows its tap hint once on screen, and not after the phone 
  expect(again.root.querySelector('[data-phone-hint]')).toBeNull()
  again.done()
  vi.unstubAllGlobals()
+})
+
+test.each([
+ [{supported:false,installed:false},'mobile.requires',false],
+ [{supported:true,installed:false},'mobile.migration',true],
+ [{supported:true,installed:true},'mobile.installed',true],
+] as const)('Connect home shows Mobile availability before offering a link: %o',async(mobile,key,action)=>{
+ const home=connectFixture([],{'app.status':()=>({admin:true,mobile}),'apps.workersstatus':workersOff})
+ await settle(40)
+ const notice=home.root.querySelector('[data-mobile-notice]')!
+ expect(notice.textContent).toContain(t(key))
+ expect(!!notice.querySelector('a')).toBe(action)
+ if(action)expect(notice.querySelector('a')!.href).toContain(mobile.installed?'SynoPkgConnectMobile':'PkgManApp')
+ expect(section(home.root)).toBeNull()
+ home.done()
+})
+
+test('Mobile offers this DSM address when Connect is absent',async()=>{
+ const root=document.createElement('div');document.body.appendChild(root)
+ vi.stubGlobal('fetch',vi.fn(async()=>new Response(null,{status:404})))
+ const app=mountMobile(root,createStandaloneContext({call:async<T>()=>({admin:true} as T),locale:'en'}))
+ await settle(40)
+ expect(root.querySelector('[data-phone-route-url]')?.textContent).toBe(location.origin+PAGE)
+ expect(root.querySelector('[data-phone-home-screen]')).toBeTruthy()
+ app.unmount()
+})
+
+test('Mobile waits for its own administrator gate before reading connection details',async()=>{
+ const root=document.createElement('div');document.body.appendChild(root)
+ const fetch=vi.fn();vi.stubGlobal('fetch',fetch)
+ const ctx=createStandaloneContext({call:async()=>{throw new Error('Administrator required')},locale:'en'})
+ const app=mountMobile(root,ctx)
+ await settle(40)
+ expect(root.querySelector('[role=alert]')?.textContent).toContain('Administrator required')
+ expect(section(root)).toBeNull()
+ expect(fetch).not.toHaveBeenCalled()
+ app.unmount()
 })

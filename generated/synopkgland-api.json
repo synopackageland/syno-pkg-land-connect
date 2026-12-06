@@ -4,7 +4,7 @@
   "payload": {
     "package": {
       "id": "SynoPkgConnect",
-      "version": "0.1.0-0193",
+      "version": "0.1.0-0194",
       "displayName": "Syno Connect Center"
     },
     "aliases": [
@@ -90,6 +90,25 @@
             },
             "time": {
               "type": "string"
+            },
+            "probeLoginPortal": {
+              "type": "boolean"
+            },
+            "mobile": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "installed": {
+                  "type": "boolean"
+                },
+                "supported": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "installed",
+                "supported"
+              ]
             }
           }
         },
@@ -6352,6 +6371,25 @@
             },
             "time": {
               "type": "string"
+            },
+            "probeLoginPortal": {
+              "type": "boolean"
+            },
+            "mobile": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "installed": {
+                  "type": "boolean"
+                },
+                "supported": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "installed",
+                "supported"
+              ]
             }
           }
         },
@@ -11786,5 +11824,5 @@
       }
     }
   },
-  "sha256": "0a0e47f54a8119066ba224af6e7ba6cfa5c830272fe33a08e7e334c367c4eb9d"
+  "sha256": "4ba0674f98a8558cc77e90a16e6da81f1bb947deccafeb6d87d68c5dd46bb74c"
 }

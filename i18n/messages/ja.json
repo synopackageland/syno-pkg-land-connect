@@ -1,4 +1,9 @@
 {
+  "mobile.installed": "以前のホーム画面アイコンを削除して /m を追加し直してください。NAS の再登録が必要な場合があります",
+  "mobile.migration": "Syno Connect Mobile をインストールして /m を開き、以前のホーム画面アイコンを削除して /m を追加し直してください。NAS の再登録が必要な場合があります",
+  "mobile.requires": "短縮 URL /m には Syno Connect Mobile と DSM 7.2 以降が必要です",
+  "mobile.store": "パッケージセンターを開く",
+  "apps.custom.portal.unavailable": "このシステムではログインポータルの候補を取得できません。アプリの URL を入力するか、検出したサービスを選択してください",
   "error.admin_required": "申し訳ありませんが、このユーザー アカウントにはこの操作を行うための権限が与えられていません",
   "error.network": "接続に失敗しました。ネットワーク設定を確認してください",
   "error.connect_stopped": "Syno Connect Center は何度も異常終了したため停止しました。パッケージ センターで停止してから、もう一度実行してください",

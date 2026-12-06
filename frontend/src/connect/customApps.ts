@@ -90,8 +90,17 @@ export function candidatePort(c: Candidate): string {
 /** Login Portal is read in the signed-in administrator's window, never as root.
  * Missing window transport is a standalone host; DSM refusals remain visible.
  */
-export async function readSynologyPortals(ctx: Context): Promise<unknown[]> {
+export async function readSynologyPortals(ctx: Context, probe = false): Promise<unknown[]> {
  if (!ctx.webApi) return []
+ if (probe) {
+  // On older DSM, distinguish a missing API from a transport or session failure.
+  const name='SYNO.Core.AppPortal'
+  const info=await ctx.webApi('SYNO.API.Info','query',1,{query:name}).catch(()=>null) as Record<string,{minVersion:number;maxVersion:number}>|null
+  if(info && typeof info==='object'){
+   if(!Object.hasOwn(info,name))throw {code:'dsm_102'}
+   if(info[name]?.minVersion>2 || info[name]?.maxVersion<2)throw {code:'dsm_104'}
+  }
+ }
  const [data, desktop] = await Promise.all([
   ctx.webApi('SYNO.Core.AppPortal','list',2,{additional:['default_setting']}) as Promise<{portal:Record<string,unknown>[]}> ,
   ctx.webApi('SYNO.Core.Desktop.Initdata','get',1,{action:'jsconfig'}).catch(()=>null) as Promise<{JSConfig?:Record<string,Record<string,{appPortalId?:string;icon?:string;jsBaseURL?:string}>>}|null>,

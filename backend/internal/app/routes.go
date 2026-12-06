@@ -154,18 +154,20 @@ func (cfg Config) status(ctx context.Context, caller api.Caller, r *http.Request
 	nasName, _ := os.Hostname()
 	return struct {
 		api.AppStatus
-		NASName   string         `json:"nasName"`
+		NASName string `json:"nasName"`
+		platformFeatures
 		Process   map[string]int `json:"process"`
 		GoVersion string         `json:"go_version"`
 		Platform  string         `json:"platform"`
 		Time      string         `json:"time"`
 	}{
-		AppStatus: base.(api.AppStatus),
-		NASName:   nasName,
-		Process:   map[string]int{"uid": os.Getuid(), "gid": os.Getgid()},
-		GoVersion: runtime.Version(),
-		Platform:  runtime.GOOS + "/" + runtime.GOARCH,
-		Time:      time.Now().UTC().Format(time.RFC3339),
+		AppStatus:        base.(api.AppStatus),
+		NASName:          nasName,
+		platformFeatures: runtimeFeatures(),
+		Process:          map[string]int{"uid": os.Getuid(), "gid": os.Getgid()},
+		GoVersion:        runtime.Version(),
+		Platform:         runtime.GOOS + "/" + runtime.GOARCH,
+		Time:             time.Now().UTC().Format(time.RFC3339),
 	}, nil
 }
 

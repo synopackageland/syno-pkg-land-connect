@@ -60,7 +60,4 @@ if __name__ == '__main__':
             archive.extractall(ROOT / 'frontend', filter='data')
     else:
         run(['pnpm', '--dir', 'frontend', 'run', 'build'])
-    # The phone browser page, checked against its build.json, served at app/m/
-    from mobile_web import install
-    install(ROOT / 'frontend/dist')
     run(['node', 'scripts/notices.mjs'])

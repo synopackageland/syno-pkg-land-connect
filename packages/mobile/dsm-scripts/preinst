@@ -1,0 +1,20 @@
+#!/bin/sh
+# Older Connect builds already register /m with DSM's Web Config worker.
+# Check the installed payload even when Connect is stopped.
+config=/var/packages/SynoPkgConnect/target/etc/short-paths-nginx.conf
+if [ -f "$config" ] && grep -Fq 'location = /m {' "$config"; then
+    case "${SYNOPKG_DSM_LANGUAGE:-enu}" in
+        cht) message='請先升級 Syno Connect Center，釋出 /m 網址後再安裝 Syno Connect Mobile' ;;
+        chs) message='请先升级 Syno Connect Center，释放 /m 地址后再安装 Syno Connect Mobile' ;;
+        jpn) message='先に Syno Connect Center を更新し、/m を解放してから Syno Connect Mobile をインストールしてください' ;;
+        krn) message='Syno Connect Center를 먼저 업데이트해 /m 주소를 해제한 후 Syno Connect Mobile을 설치하세요' ;;
+        ger) message='Aktualisieren Sie zuerst Syno Connect Center, um /m für Syno Connect Mobile freizugeben' ;;
+        fre) message='Mettez d’abord Syno Connect Center à jour pour libérer /m avant d’installer Syno Connect Mobile' ;;
+        spn) message='Actualiza primero Syno Connect Center para liberar /m antes de instalar Syno Connect Mobile' ;;
+        ita) message='Aggiorna prima Syno Connect Center per liberare /m prima di installare Syno Connect Mobile' ;;
+        *) message='Upgrade Syno Connect Center first to release /m, then install Syno Connect Mobile' ;;
+    esac
+    printf '%s\n' "$message" > "$SYNOPKG_TEMP_LOGFILE"
+    exit 1
+fi
+exit 0

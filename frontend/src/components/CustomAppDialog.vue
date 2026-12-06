@@ -29,6 +29,7 @@ const step=ref<'form'|'remove'>('form')
 const busy=ref(false),error=ref(''),touched=ref(false)
 const candidates=ref<Candidate[]>([]),dsmPorts=ref<DsmPort[]>([]),picked=ref(''),candidateQuery=ref('')
 const candidatesLoading=ref(false),candidatesError=ref('')
+const portalUnavailable=ref(false)
 const candidateError=(e:unknown)=>{
  if(e instanceof Error)return e.message
  if(typeof e==='object'&&e!==null){
@@ -40,12 +41,19 @@ const candidateError=(e:unknown)=>{
 let loads=0
 async function loadCandidates(){
  const current=++loads
- candidatesLoading.value=true;candidatesError.value='';candidates.value=[];dsmPorts.value=[];picked.value=''
+ candidatesLoading.value=true;portalUnavailable.value=false;candidatesError.value='';candidates.value=[];dsmPorts.value=[];picked.value=''
  void readDsmPorts(s.ctx).then(list=>{if(current===loads)dsmPorts.value=list}).catch(()=>{})
  try{
   let portals:unknown[]=[]
-  try{portals=await readSynologyPortals(s.ctx)}
-  catch(e){if(current===loads)candidatesError.value=candidateError(e)}
+  try{portals=await readSynologyPortals(s.ctx,s.app.value?.probeLoginPortal)}
+  catch(e){
+   if(current===loads){
+    // DSM's window reports missing API, method or version as 102–104.
+    const code=(e as {code?:string})?.code
+    if(s.app.value?.probeLoginPortal && code && ['dsm_102','dsm_103','dsm_104'].includes(code))portalUnavailable.value=true
+    else candidatesError.value=candidateError(e)
+   }
+  }
   const out=await s.ctx.call<{candidates:Candidate[]}>(appsApi.customCandidates,portals.length?{portals}:{})
   if(current===loads)candidates.value=out.candidates??[]
  }catch(e){if(current===loads)candidatesError.value=candidateError(e)}
@@ -106,6 +114,7 @@ async function remove(){
    <Form direction="horizontal" field-width="full" label-width="8.5rem" @submit.prevent="save">
     <FormItem :label="t('pick.label')" data-custom-pick>
      <Space v-if="candidatesLoading" align-items="center" spacing="compact" role="status" data-candidates-loading><Spinner inline :size="16" :label="t('pick.loading')" /><span>{{t('pick.loading')}}</span></Space>
+     <FormNote v-if="portalUnavailable" data-portal-unavailable>{{t('portal.unavailable')}}</FormNote>
      <Space v-if="candidatesError" direction="column" spacing="dense" data-candidates-error>
       <Callout tone="danger" variant="inline">{{candidatesError}}</Callout>
       <Button :disabled="candidatesLoading" data-candidates-retry @click="loadCandidates">{{t('pick.retry')}}</Button>

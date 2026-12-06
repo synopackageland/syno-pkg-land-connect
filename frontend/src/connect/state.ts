@@ -64,8 +64,6 @@ export interface ConnectState {
   openWizard(way?: WizardWay): void
   /** Counts requests to unfold the Overview's comparison ("Compare all ways" in the wizard). */
   compareRequests: Ref<number>
-  /** Each Connect your phone from the header: the Overview opens its Phone section and scrolls to it. */
-  phoneRequests: Ref<number>
   /** "Add app" in the page header: set by the App URLs list while adding is possible. */
   customAdd: Ref<(() => void) | undefined>
   message(error: unknown): string
@@ -390,7 +388,6 @@ export function provideConnectState(ctx: Context): ConnectState {
     wizardOpen.value = true
   }
   const compareRequests = ref(0)
-  const phoneRequests = ref(0)
   const customAdd = shallowRef<() => void>()
   function go(target: ShellPage, next?: Guide): void {
     guide.value = next
@@ -433,7 +430,7 @@ export function provideConnectState(ctx: Context): ConnectState {
     ctx, dsmErrorProvider, dsmReviewAction,
     app, statusUnavailable, status, connections, connectionFor, prepareServices, disconnectProvider, busy, refreshes, downloading, starting, loginFallback, error, notice, checks, check, clearCheck, rejected, applyAnyway, dismissRejected, token, provider, page, pages,
     ipv6Confirmed, portView,
-    guide, appsFocus, wizardOpen, wizardWay, openWizard, compareRequests, phoneRequests, customAdd, refresh, connectProvider, go, message, githubAction, openGitHubToken, portsResolved,
+    guide, appsFocus, wizardOpen, wizardWay, openWizard, compareRequests, customAdd, refresh, connectProvider, go, message, githubAction, openGitHubToken, portsResolved,
   }
   provide(ConnectStateKey, state)
   return state
