@@ -65,8 +65,8 @@ func (e *Engine) WorkersPublishDSM(ctx context.Context) (apps.WorkersStatus, err
 
 // publishWorkersDSM routes DSM through the Free link's own Worker. DSM signs
 // people in itself, so nothing of Connect's stands in front of it, and the
-// trust is the NAS's certificate recorded on first use, as the own domain
-// does, not a review. DSM is public on one provider at a time: one the own
+// proxy connects to the same detected DSM HTTPS port as the own domain.
+// DSM is public on one provider at a time: one the own
 // domain serves, or own-domain Apps still hold, stays where it is.
 func (e *Engine) publishWorkersDSM(ctx context.Context) error {
 	if err := e.prepareAccess(ctx, apps.Workers); err != nil {
@@ -99,7 +99,7 @@ func (e *Engine) publishWorkersDSM(ctx context.Context) error {
 	err = e.cfg.Store.Update(ctx, func(s *apps.State) error {
 		d := s.DSM
 		if d == nil {
-			return connector.Coded("pin_proxy_required", "DSM certificate review required")
+			return connector.Coded("pin_proxy_required", "DSM endpoint approval required")
 		}
 		if d.Public != nil {
 			if d.Public.Provider == apps.Workers && d.Public.Authority == authority {

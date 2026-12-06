@@ -25,8 +25,7 @@ type Certificate struct {
 	PreviousNames []string            `json:"previousNames,omitempty"`
 	SPKI          string              `json:"spki,omitempty"`
 	PreviousSPKI  string              `json:"previousSpki,omitempty"`
-	// CertSHA256 is descriptive for Apps. DSM also pins the exact leaf, so
-	// renewal or replacement requires a fresh trust decision.
+	// CertSHA256 describes the certificate of an independently listening App.
 	CertSHA256 string `json:"certSha256,omitempty"`
 	Issuer     string `json:"issuer"`
 	Expires    string `json:"notAfter"`

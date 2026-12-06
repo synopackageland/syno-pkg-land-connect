@@ -266,15 +266,27 @@ func (e *Engine) authority(ctx context.Context, pkg, kind string) (string, strin
 }
 
 func (e *Engine) proposal(ctx context.Context, b apps.PinBinding, old *apps.PinBinding) (apps.PinBinding, apps.Certificate, error) {
+	if b.Target == apps.TargetDSM || b.EntryPath != "" {
+		b.Mode, b.Names, b.SPKI, b.CertSHA256 = apps.ModeLocalDSM, nil, "", ""
+		if err := e.cfg.Verifier.VerifyTarget(ctx, b); err != nil {
+			if b.Target == apps.TargetDSM {
+				err = dsmHTTPSUnavailable(err)
+			}
+			return b, apps.Certificate{}, err
+		}
+		return b, apps.Certificate{Mode: string(b.Mode)}, nil
+	}
+	// A package moving from DSM nginx to its own listener needs its first
+	// independent W/S pin. The App confirmation binds the new entry and pin.
+	if old != nil && old.Mode == apps.ModeLocalDSM {
+		old = nil
+	}
 	var reenable apps.Reenable
 	if old != nil {
 		b.Mode, b.Names, b.SPKI = old.Mode, old.Names, old.SPKI
 		var err error
 		reenable, err = e.cfg.Verifier.PrepareReenable(ctx, b)
 		if err != nil {
-			if b.Target == apps.TargetDSM {
-				err = dsmHTTPSUnavailable(err)
-			}
 			return b, apps.Certificate{}, err
 		}
 		b, err = apps.ConfirmReenable(b, reenable)
@@ -284,9 +296,6 @@ func (e *Engine) proposal(ctx context.Context, b apps.PinBinding, old *apps.PinB
 	}
 	p, err := e.cfg.Verifier.Propose(ctx, b.Target, b.Port, b.Package, b.Authority, b.EntryPath)
 	if err != nil {
-		if b.Target == apps.TargetDSM {
-			err = dsmHTTPSUnavailable(err)
-		}
 		return b, apps.Certificate{}, err
 	}
 	if old == nil {
@@ -380,20 +389,12 @@ func (e *Engine) dsmProposal(ctx context.Context, kind, authority string) (*apps
 			oldDSM = &value
 		}
 	}
-	if oldDSM == nil && state.DSM != nil {
-		d := state.DSM
-		oldDSM = &apps.PinBinding{Target: apps.TargetDSM, Scope: kind, Port: d.Port, Authority: authority, Mode: apps.Mode(d.Pin.Mode), Names: d.Pin.Names, SPKI: d.Pin.SPKI, CertSHA256: d.Pin.CertSHA256}
-	}
 	if oldDSM != nil && oldDSM.Socket != "" && oldDSM.Port == port && oldDSM.Authority == authority && e.cfg.Verifier.VerifyTarget(ctx, *oldDSM) == nil {
 		return nil, nil, nil
 	}
-	db, dc, err := e.proposal(ctx, db, oldDSM)
+	db, dc, err := e.proposal(ctx, db, nil)
 	if err != nil {
 		return nil, nil, err
-	}
-	db.CertSHA256 = dc.CertSHA256
-	if state.DSM != nil {
-		dc.Previous = state.DSM.Certificate
 	}
 	return &apps.DSMApproval{Hostname: authority, Port: port, Pin: dc}, &db, nil
 }
@@ -407,7 +408,7 @@ func (e *Engine) InspectDSM(ctx context.Context, kind string) (apps.Approval, er
 	if err != nil {
 		return apps.Approval{}, err
 	}
-	// An unchanged retained trust needs route repair, not a second decision.
+	// A retained endpoint on the detected DSM port can be repaired automatically.
 	if state, loadErr := e.cfg.Store.Load(); loadErr != nil {
 		return apps.Approval{}, loadErr
 	} else if state.DSM != nil && e.BindTrustedDSM(ctx, kind, authority) == nil {
@@ -420,7 +421,7 @@ func (e *Engine) InspectDSM(ctx context.Context, kind string) (apps.Approval, er
 
 // OpenDSM persists a confirmed DSM-only approval through the same writer and
 // revision check as an App approval, starts its pin proxy, then lets the
-// provider route DSM through it. Trust applies to this NAS's certificate;
+// provider route DSM through it. Approval applies to this NAS's HTTPS port;
 // both previously configured ways reconcile using the new trust.
 func (e *Engine) OpenDSM(ctx context.Context, a apps.Approval) error {
 	if a.DSMTarget == nil || a.ExpectedRevision == 0 {
@@ -445,7 +446,6 @@ func (e *Engine) OpenDSM(ctx context.Context, a apps.Approval) error {
 	if err != nil {
 		return err
 	}
-	dsm.Certificate = &apps.TrustedCertificate{Issuer: a.DSM.Pin.Issuer, Expires: a.DSM.Pin.Expires, CertSHA256: a.DSM.Pin.CertSHA256}
 	if err = e.ValidateDSM(ctx, dsm); err != nil {
 		return err
 	}
@@ -620,9 +620,6 @@ func (e *Engine) OpenApproved(ctx context.Context, targets []apps.Target, approv
 			candidate, err := e.mergeDSM(state, a.DSMTarget)
 			if err != nil {
 				return apps.Mutation{}, err
-			}
-			if a.DSM != nil {
-				candidate.Certificate = &apps.TrustedCertificate{Issuer: a.DSM.Pin.Issuer, Expires: a.DSM.Pin.Expires, CertSHA256: a.DSM.Pin.CertSHA256}
 			}
 			if dsm != nil && (dsm.Port != candidate.Port || !reflect.DeepEqual(dsm.Pin, candidate.Pin)) {
 				return apps.Mutation{}, apps.ErrConfirmationChanged

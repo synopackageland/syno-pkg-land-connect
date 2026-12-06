@@ -47,12 +47,6 @@ type ApplyStatus struct {
 	Code         string `json:"code,omitempty"`
 }
 
-type TrustedCertificate struct {
-	Issuer     string `json:"issuer"`
-	Expires    string `json:"notAfter"`
-	CertSHA256 string `json:"certSha256,omitempty"`
-}
-
 type DSMPortChange struct {
 	From int `json:"from"`
 	To   int `json:"to"`
@@ -62,10 +56,9 @@ type Status struct {
 	DSMPortChange *DSMPortChange        `json:"dsmPortChange,omitempty"`
 	Supervision   *supervision.Snapshot `json:"supervision,omitempty"`
 	*NameConflict
-	CleanupURL     string              `json:"cleanupUrl,omitempty"`
-	RecoveryNotice string              `json:"recoveryNotice,omitempty"`
-	CleanupNote    string              `json:"cleanupNote,omitempty"`
-	TrustedDSM     *TrustedCertificate `json:"trustedDsm,omitempty"`
+	CleanupURL     string `json:"cleanupUrl,omitempty"`
+	RecoveryNotice string `json:"recoveryNotice,omitempty"`
+	CleanupNote    string `json:"cleanupNote,omitempty"`
 	// AddressCreatedAt is local evidence of a newly issued public hostname.
 	// It is not refreshed by readiness polls or reconnects of a saved domain.
 	AddressCreatedAt time.Time    `json:"-"`

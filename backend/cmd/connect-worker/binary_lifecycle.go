@@ -18,7 +18,6 @@ type managedSelection struct {
 	beforeDisconnect func(string) error
 	pinProxies       *apps.PinRegistry
 	trustDSM         func(context.Context) error
-	dsmDetails       func() *connector.TrustedCertificate
 	lifecycleSelection
 	binaries *binaries.Service
 	checker  *connector.Checker
@@ -32,17 +31,8 @@ func (m *managedSelection) Connect(ctx context.Context, r connector.Request) (co
 		}
 	}
 	m.checker.Reset(r.Provider)
-	s, err := m.lifecycleSelection.Connect(ctx, r)
-	return m.details(s), err
+	return m.lifecycleSelection.Connect(ctx, r)
 }
-
-func (m *managedSelection) details(s connector.Status) connector.Status {
-	if m.dsmDetails != nil {
-		s.TrustedDSM = m.dsmDetails()
-	}
-	return s
-}
-func (m *managedSelection) Status() connector.Status { return m.details(m.lifecycleSelection.Status()) }
 
 func (m *managedSelection) Check(ctx context.Context, provider string) (connector.CheckResult, error) {
 	return m.checker.Check(ctx, provider), nil

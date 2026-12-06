@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Connect keeps serving DSM and its native App paths when the local HTTPS certificate renews or changes, including self-signed and private-CA certificates. Existing own domains recover automatically on upgrade.
+
 ## 0.1.0-0193
 
 - Cloudflare: the own domain, Free link and temporary address no longer show an upload limit, and the comparison no longer lists one; large files upload in a web browser on every Cloudflare way

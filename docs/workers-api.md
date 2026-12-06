@@ -15,7 +15,7 @@ Worker activation requires the installed relay runtime.
 | `apps.list` | `{}` | Existing fields plus `workers` status and its UI alias `relay`; workers App URLs appear in `app.relay` |
 | `apps.inspect` | `{package, scope:"public", provider:"workers"}` | Existing inspection and confirmation token |
 | `apps.setpublic` | `{packages, enabled, provider:"workers", approvals?}` | Existing mutation results |
-| `apps.inspectdsm` | `{scope:"public", provider:"workers"}` | Existing DSM-only certificate inspection |
+| `apps.inspectdsm` | `{scope:"public", provider:"workers"}` | Existing DSM-only endpoint inspection |
 | `apps.setdsm` | `{scope:"public", provider:"workers", dsm, token}` | Existing DSM approval result |
 | `apps.reenable` | `{package, scope:"public", provider:"workers", approval}` | Existing mutation results |
 | `apps.clear` | Existing params | Withdraw the selected scope, regardless of provider |
@@ -61,15 +61,13 @@ while Workers exist returns `workers_disconnect_required`.
 
 Turning the Free link on (the first successful connect) publishes DSM on its
 own Worker at once. DSM signs people in itself, so no Syno Connect Center sign-in stands in
-front of it, and the trust is the NAS's certificate recorded on first use, as
-on the own domain, not a review. DSM is public on one way at a time: when the
+front of it, and the proxy uses the detected loopback DSM HTTPS port. DSM is public on one way at a time: when the
 own domain serves DSM or holds public Apps, the Free link still turns on, DSM
 stays where it is, and the reply carries `dsmCode:"apps_dsm_public_elsewhere"`.
 `dsm` names the provider (`workers` or `cloudflare`) and address serving public
 DSM. A Free link that was on before this, or whose DSM was cleared, is never
 published again by a status read; `apps.workerspublishdsm` does it in one
-click. A changed DSM certificate still returns `pin_proxy_required` and goes
-through the existing review. Tokens
+click. DSM certificate rotation requires no review. Tokens
 are sent once in the HTTPS request body, stored privately, and never returned.
 Status does not deploy, create a subdomain, or test reachability. The
 reachability check is `connection.check {provider:"workers"}`: from the NAS it

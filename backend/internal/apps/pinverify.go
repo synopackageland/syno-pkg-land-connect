@@ -22,8 +22,9 @@ import (
 type Mode string
 
 const (
-	ModeW Mode = "W" // public CA chain + admin-confirmed names N + same key as the DSM HTTPS port
-	ModeS Mode = "S" // admin-confirmed SPKI
+	ModeLocalDSM Mode = "local-dsm" // DSM HTTPS on the detected loopback port
+	ModeW        Mode = "W"         // public CA chain + admin-confirmed names N + same key as the DSM HTTPS port
+	ModeS        Mode = "S"         // admin-confirmed SPKI
 )
 
 type PinTarget string
@@ -261,17 +262,18 @@ func (v *Verifier) reference(ctx context.Context, names []string, force bool) (s
 
 // Check is the per-handshake pin check for a confirmed binding; "" accepts.
 func (v *Verifier) Check(ctx context.Context, b PinBinding, chain []*x509.Certificate) string {
-	if b.Target == TargetDSM && b.CertSHA256 != "" {
-		if len(chain) == 0 {
-			return ReasonChain
-		}
-		digest := sha256.Sum256(chain[0].Raw)
-		if hex.EncodeToString(digest[:]) != b.CertSHA256 {
-			return ReasonSPKI
-		}
-	}
 	if len(chain) == 0 {
 		return ReasonChain
+	}
+	if b.Mode == ModeLocalDSM {
+		if !b.localDSMEndpoint() || v.o.ReferencePort == nil {
+			return ReasonRefMissing
+		}
+		port, err := v.o.ReferencePort()
+		if err != nil || !validPort(port) || port != b.Port {
+			return ReasonRefMissing
+		}
+		return ""
 	}
 	if b.Mode != ModeW && b.Mode != ModeS {
 		return ReasonChain
@@ -287,11 +289,6 @@ func (v *Verifier) Check(ctx context.Context, b PinBinding, chain []*x509.Certif
 	}
 	if !covers(chain[0], b.Names) {
 		return ReasonName
-	}
-	// The DSM target is the reference endpoint: same key would compare it
-	// with itself, so only N and the chain apply (spec R16a, v8 C11).
-	if b.Target == TargetDSM {
-		return ""
 	}
 	leaf := SPKI(chain[0])
 	ref, r := v.reference(ctx, b.Names, false)
@@ -440,12 +437,25 @@ func ConfirmReenable(b PinBinding, r Reenable) (PinBinding, error) {
 	return b, fmt.Errorf("cannot re-enable: %s", r.Why)
 }
 
+// A native package entry is served by DSM itself on a package-declared path.
+func (b PinBinding) localDSMEndpoint() bool {
+	return b.Target == TargetDSM || b.Target == TargetApp && b.EntryPath != "" && validIngressPath(b.Package, b.EntryPath)
+}
+
+func (b PinBinding) validPin() bool {
+	p := Pin{Mode: string(b.Mode), Names: b.Names, SPKI: b.SPKI, CertSHA256: b.CertSHA256}
+	if b.Mode == ModeLocalDSM {
+		return b.localDSMEndpoint() && p.validLocalDSM()
+	}
+	return (b.Mode == ModeS || b.Mode == ModeW) && p.valid()
+}
+
 // VerifyTarget is the read-only Runtime.Validate hook: one TLS connection,
 // VerifyConnection pin validation, then the App routing ping on that connection.
 // It never persists a pause, creates a listener, grants access or chooses a mode.
 // In particular it is safe inside Lifecycle's state writer transaction.
 func (v *Verifier) VerifyTarget(ctx context.Context, b PinBinding) error {
-	if !validPort(b.Port) || !(Pin{Mode: string(b.Mode), Names: b.Names, SPKI: b.SPKI}).valid() {
+	if !validPort(b.Port) || !b.validPin() {
 		return ErrInvalid
 	}
 	if b.Target != TargetApp && b.Target != TargetDSM || b.Target == TargetApp && !packagePattern.MatchString(b.Package) || !SameAuthority(b.Authority, b.Authority) {

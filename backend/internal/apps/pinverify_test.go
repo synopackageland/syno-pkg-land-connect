@@ -330,16 +330,14 @@ func TestPinModesReenableAndDSM(t *testing.T) {
 			t.Fatalf("%+v %v", r, err)
 		}
 	})
-	t.Run("DSM-name", func(t *testing.T) {
-		d := b
-		d.Target = TargetDSM
-		d.Port = l.rp
-		wrong := l.leaf(NewKey(), []string{"attacker.example.com"}, true)
-		if got := v.Check(ctx, d, []*x509.Certificate{wrong.Leaf}); got != ReasonName {
+	t.Run("DSM-local-port", func(t *testing.T) {
+		d := PinBinding{Target: TargetDSM, Port: l.rp, Mode: ModeLocalDSM}
+		cert := l.leaf(NewKey(), []string{"rotated.example.com"}, true)
+		if got := v.Check(ctx, d, []*x509.Certificate{cert.Leaf}); got != "" {
 			t.Fatal(got)
 		}
-		good := l.leaf(NewKey(), approvedNames, true)
-		if got := v.Check(ctx, d, []*x509.Certificate{good.Leaf}); got != "" {
+		d.Port = l.ap
+		if got := v.Check(ctx, d, []*x509.Certificate{cert.Leaf}); got != ReasonRefMissing {
 			t.Fatal(got)
 		}
 	})

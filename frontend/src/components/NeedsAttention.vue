@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Needs attention: shown only while something is wrong, one Callout per
 // thing with its one action. It gathers what the Home used to spread over
-// separate callouts: DSM's certificate review for Cloudflare and Tailscale,
+// separate callouts: DSM endpoint review for Cloudflare and Tailscale,
 // a way that failed or waits for a sign-in or approval, and a workers.dev
 // token that stopped working.
 import {computed} from 'vue'

@@ -5,7 +5,7 @@ import {activePage, followLaunchRoute, type Context} from '@synopackageland/sdk'
 import type {AppStatus, ConnectionStatus, PortSnapshot} from '../context'
 import {translate, uiLocale} from '../i18n'
 import {portText} from '../port-i18n'
-import {appsRoute,type AppsView} from './appUrls'
+import {appsRoute} from './appUrls'
 import {shellPages, type ShellPage} from '../shell/pages'
 import type {WizardWay} from './wizard'
 import {REJECTED_CODE,replacesSafely,type RejectedChange} from './rejected'
@@ -16,7 +16,6 @@ import {needsSignIn, failLoginTab, openLoginTab, sendLoginTab, trustedLoginUrl, 
 export interface ConnectState {
   dsmErrorProvider: Ref<string>
   dsmReviewAction: Ref<(()=>void)|undefined>
-  trustedDsm: Ref<AppsView['trustedDsm']>
   ctx: Context
   app: Ref<AppStatus | undefined>
   statusUnavailable: Ref<boolean>
@@ -101,7 +100,6 @@ export function provideConnectState(ctx: Context): ConnectState {
   function ingest(s:ConnectionStatus){
     statusUnavailable.value=false
     status.value=s
-    trustedDsm.value=s.trustedDsm
     if(s.connections) connections.value=Object.fromEntries(s.connections.map(c=>[c.provider,c]))
     else if(s.provider!=="fake") connections.value={...connections.value,[s.provider]:s}
   }
@@ -141,7 +139,6 @@ export function provideConnectState(ctx: Context): ConnectState {
 
   const dsmErrorProvider=ref('')
   const dsmReviewAction=shallowRef<()=>void>()
-  const trustedDsm=ref<AppsView['trustedDsm']>()
   const token = ref('')
   const provider = ref('fake')
   const pages = shellPages()
@@ -433,7 +430,7 @@ export function provideConnectState(ctx: Context): ConnectState {
   })
 
   const state: ConnectState = {
-    ctx, dsmErrorProvider, dsmReviewAction, trustedDsm,
+    ctx, dsmErrorProvider, dsmReviewAction,
     app, statusUnavailable, status, connections, connectionFor, prepareServices, disconnectProvider, busy, refreshes, downloading, starting, loginFallback, error, notice, checks, check, clearCheck, rejected, applyAnyway, dismissRejected, token, provider, page, pages,
     ipv6Confirmed, portView,
     guide, appsFocus, wizardOpen, wizardWay, openWizard, compareRequests, phoneRequests, customAdd, refresh, connectProvider, go, message, githubAction, openGitHubToken, portsResolved,

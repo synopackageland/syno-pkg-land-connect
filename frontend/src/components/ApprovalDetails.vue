@@ -17,7 +17,7 @@ import HostnameInput from './HostnameInput.vue'
 import NameConflictRow from './NameConflictRow.vue'
 import {computed,inject} from 'vue'
 import {Film,KeyRound,Plug,RotateCw,ShieldCheck,Timer} from '@lucide/vue'
-import {CellText,FormItem,FormNote,KeyValueRow,Link,SettingsSection,Space} from '@synopackageland/ui'
+import {FormItem,FormNote,KeyValueRow,Link,SettingsSection,Space} from '@synopackageland/ui'
 import {fingerprint,protectionLines,type Inspection,type PinView,type Scope} from '../connect/appUrls'
 import {learnMoreKey} from '../connect/pageTabs'
 import {translate} from '../i18n'
@@ -30,7 +30,7 @@ const pub=computed(()=>props.scope!=='private')
 const conflictAt=computed(()=>props.items.find(i=>(props.hostnames?.[i.package]??i.hostname)===props.conflict?.conflictName)?.package??(props.items.length?props.items[0]!.package:''))
 const dsm=computed(()=>props.dsmOnly??props.items.find(i=>i.dsm)?.dsm)
 // Certificate notes only when a certificate is shown.
-const certs=computed(()=>!!dsm.value||props.items.some(i=>i.pin&&i.pin.mode!=='C'))
+const certs=computed(()=>props.items.some(i=>i.pin?.mode==='W'||i.pin?.mode==='S'))
 // Public notes link the Cloudflare Tunnel FAQ; private ones the page's docs.
 const pageDocs=inject(learnMoreKey,undefined)
 const docs=computed(()=>pub.value?'https://developers.cloudflare.com/cloudflare-one/faq/cloudflare-tunnels-faq/#large-file-and-streaming-traffic-through-tunnel':pageDocs)
@@ -42,7 +42,7 @@ const notes=computed(()=>[
  ...(!pub.value&&props.items.length?[{key:'port',icon:Plug}]:[]),
 ])
 const noteTexts=computed(()=>notes.value.map(note=>t('note.'+note.key)))
-const pins=(pin:PinView)=>pin.mode==='C'?[]:pin.mode==='W'?[
+const pins=(pin:Extract<PinView,{mode:'W'|'S'}>)=>pin.mode==='W'?[
  ...(pin.previousNames?.length?[{label:t('cert.previousNames'),value:pin.previousNames.join(', '),key:'previous'}]:[]),
  {label:t('cert.names'),value:pin.names.join(', '),key:'names'},
 ]:[
@@ -63,7 +63,7 @@ const pins=(pin:PinView)=>pin.mode==='C'?[]:pin.mode==='W'?[
    </template>
    <KeyValueRow v-else :label="t(item.entry?.path?'entry.after':'row.port')"><span data-approve-port>{{item.entry?.path??item.port}}</span></KeyValueRow>
    <KeyValueRow v-if="!item.custom" :label="t('row.protection')"><Space direction="column" spacing="none" data-approve-protection><span v-for="line in protectionLines(item.protection,'private')" :key="line.key">{{t('protection.'+line.key).replace('{paths}',line.paths??'')}}</span></Space></KeyValueRow>
-   <template v-if="item.pin&&item.pin.mode!=='C'">
+   <template v-if="item.pin&&(item.pin.mode==='S'||item.pin.mode==='W')">
     <KeyValueRow v-for="row in pins(item.pin)" :key="row.key" :label="row.label"><span :data-approve-cert="row.key">{{row.value}}</span></KeyValueRow>
     <KeyValueRow :label="t('cert.issuer')">{{item.pin.issuer}}</KeyValueRow>
     <KeyValueRow :label="t('cert.expires')">{{date(item.pin.notAfter)}}</KeyValueRow>
@@ -72,13 +72,7 @@ const pins=(pin:PinView)=>pin.mode==='C'?[]:pin.mode==='W'?[
   <SettingsSection v-if="dsm" :collapsible="false" :title="t(dsmOnly?'approve.dsmSection':'approve.dsm').replace('{port}',String(dsm.port))" data-approve-dsm>
    <FormItem v-if="scope==='relay'&&!reenable&&dsm.hostname" :label="t('hostname')" data-approve-hostname=""><HostnameInput :locale="locale" :hostname="dsm.hostname" :model-value="hostnames?.['']??dsm.hostname" :disabled="busy" autocomplete="off" @update:model-value="emit('hostname','',$event)" /></FormItem>
    <NameConflictRow v-if="conflict&&conflictAt===''" :locale="locale" :conflict="conflict" :disabled="busy" @reuse="emit('recover','reuse')" @use="name=>emit('recover','use',name)" @check="emit('recover','check')" />
-   <Space v-if="dsm.pin.previous&&(dsm.pin.mode==='C'||dsm.pin.previous.certSha256!==dsm.pin.certSha256)" direction="column" spacing="dense" data-dsm-cert-change>
-    <KeyValueRow :label="t('dsmReview.previous')"><CellText :text="dsm.pin.previous.issuer" :secondary="[date(dsm.pin.previous.notAfter),dsm.pin.previous.certSha256?fingerprint(dsm.pin.previous.certSha256).slice(0,23)+'…':''].filter(Boolean).join(' · ')" wrap /></KeyValueRow>
-    <KeyValueRow :label="t('dsmReview.replacement')"><CellText :text="dsm.pin.issuer" :secondary="[date(dsm.pin.notAfter),dsm.pin.mode!=='C'&&dsm.pin.certSha256?fingerprint(dsm.pin.certSha256).slice(0,23)+'…':''].filter(Boolean).join(' · ')" wrap /></KeyValueRow>
-   </Space>
-   <KeyValueRow v-for="row in pins(dsm.pin).filter(row=>!dsmOnly||row.key==='certificate')" :key="row.key" :label="row.label"><span>{{row.value}}</span></KeyValueRow>
-   <KeyValueRow :label="t('cert.issuer')">{{dsm.pin.issuer}}</KeyValueRow>
-   <KeyValueRow :label="t('cert.expires')">{{date(dsm.pin.notAfter)}}</KeyValueRow>
+   <KeyValueRow v-if="dsm.hostname&&(scope!=='relay'||reenable)" :label="t('hostname')">{{dsm.hostname}}</KeyValueRow>
   </SettingsSection>
   <ConnectionError v-if="!conflict&&!['required','length','format'].some(key=>error===t('hostname.'+key))" :message="error" :scope="scope" data-approve-error />
   <Space v-if="!dsmOnly&&notes.length" direction="column" spacing="dense" align-items="start" data-approve-notes>

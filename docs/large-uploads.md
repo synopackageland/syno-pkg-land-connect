@@ -27,9 +27,9 @@ App XHR ◄── DSM's real status, headers and body ◄───────�
 
 | Existing | New |
 | --- | --- |
-| `PinProxy.ServeHTTP` forwards each Cloudflare request (own domain, Free link relay, temporary address) to DSM over the pinned TLS transport | For a public (`cloudflared`) DSM binding, after the Access check and before forwarding, requests under `/_connect/upload` go to the upload handler (`internal/bigupload`) |
+| `PinProxy.ServeHTTP` forwards each Cloudflare request (own domain, Free link relay, temporary address) to DSM over the loopback TLS transport | For a public (`cloudflared`) DSM binding, after the Access check and before forwarding, requests under `/_connect/upload` go to the upload handler (`internal/bigupload`) |
 | `ModifyResponse` already rewrites selected DSM responses | A `200 text/html` response to a `GET` gets `<script src="/_connect/upload.js?v=…">` right after `<head>`. Every DSM page and same-origin frame loaded through Cloudflare gets it; private network, LAN and App bindings do not |
-| `p.tr` dials DSM with the confirmed certificate pin | The upload handler sends its DSM request through the same transport, so pinning, pausing and blocking apply unchanged |
+| `p.tr` dials the detected DSM HTTPS port on loopback | The upload handler sends its DSM request through the same transport, so port checks, pausing and blocking apply unchanged |
 | DSM's CSP allows `script-src 'self'` | Nothing to change: the script is same-origin |
 | connect-worker runs as the package account; `${SYNOPKG_PKGVAR}` is on the volume | Temporary data lives in `${SYNOPKG_PKGVAR}/upload-tmp` (never `/tmp`, which is memory on DSM). It is emptied when the worker starts |
 
@@ -249,7 +249,7 @@ uploads. Space is released by exactly one call per file part.
 | Wrapper gives the App `error` (file unreadable, final status) | `POST …/fail`: session fails, place freed | `error` | kept 30 min for reuse |
 | App sends the same file again after an error | new session; complete slots offered | wrapper hashes each offered slot and reuses the ones that match | reused, not uploaded again |
 | DSM answers early (for example an error) | the answer is final; further pieces get `410` | DSM's answer | deleted |
-| DSM unreachable or certificate pin fails | session fails | `error` | kept 30 min |
+| DSM unreachable or HTTPS port changes | session fails | `error` | kept 30 min |
 | No space, or a size the volume cannot hold (`507`) | nothing stored or allocated | `error`, not retried | — |
 | Too many sessions (`429`) | — | waits, tries again | — |
 | DSM session expired (`401`) | nothing stored | `error` | — |

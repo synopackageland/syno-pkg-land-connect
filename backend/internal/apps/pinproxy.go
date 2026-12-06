@@ -101,14 +101,11 @@ func NewPinProxy(cfg PinConfig) (*PinProxy, error) {
 		return nil, ErrInvalid
 	}
 	if cfg.State == nil || cfg.Verifier == nil || b.Port < 1 || b.Port > 65535 || net.ParseIP(cfg.Verifier.o.Host) == nil || !net.ParseIP(cfg.Verifier.o.Host).IsLoopback() ||
-		(b.Mode != ModeW && b.Mode != ModeS) || (b.Target != TargetApp && b.Target != TargetDSM) ||
+		!b.validPin() || (b.Target != TargetApp && b.Target != TargetDSM) ||
 		!validAuthority(b.Authority, cfg.Provider == "tailscale") ||
 		(cfg.Provider != "tailscale" && cfg.Provider != "cloudflared") ||
 		(b.Target == TargetApp && (b.Package == "" || cfg.InfoPath == "" || cfg.GatewayJSON == "")) {
 		return nil, errors.New("invalid pin proxy configuration")
-	}
-	if b.Mode == ModeW && len(b.Names) == 0 || b.Mode == ModeS && !hexPattern.MatchString(b.SPKI) {
-		return nil, errors.New("missing confirmed pin")
 	}
 	if cfg.ProtectionDigest == "" {
 		cfg.ProtectionDigest = b.Summary
@@ -323,7 +320,7 @@ func (p *PinProxy) dial(ctx context.Context, _, _ string) (net.Conn, error) {
 		return nil, err
 	}
 	// InsecureSkipVerify disables Go's hostname default only: VerifyConnection
-	// below enforces the explicit W/S policy. No SNI, HTTP/2 or session cache.
+	// below checks the detected local DSM port or the approved App pin. No SNI, HTTP/2 or session cache.
 	c := tls.Client(raw, &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12, NextProtos: []string{"http/1.1"},
 		VerifyConnection: func(cs tls.ConnectionState) error {
 			reason := v.Check(ctx, b, cs.PeerCertificates)

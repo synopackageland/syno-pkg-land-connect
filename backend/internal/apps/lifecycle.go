@@ -233,11 +233,29 @@ func (l Lifecycle) Recover(ctx context.Context) error {
 		valid.Custom = t.state.Custom
 		var result error
 		for _, target := range Targets(t.state) {
-			if target.Scope.State != Active {
+			// Older proxies paused DSM-hosted entries after a certificate rotation.
+			// Restore that specific pause only after all current route checks pass.
+			resume := target.Scope.State == Paused && target.Scope.Reason == "cert_mismatch" &&
+				target.Scope.Binding.Pin.validLocalDSM() && EntryPath(target.Scope.Binding.Entry) != ""
+			if target.Scope.State != Active && !resume {
 				continue
 			}
 			if err := l.Runtime.Validate(ctx, target); err != nil {
 				continue
+			}
+			if resume {
+				app := t.state.Apps[target.Package]
+				rev, err := t.state.Revision()
+				if err != nil {
+					return err
+				}
+				app.Rev = rev
+				target.Scope.State, target.Scope.Reason, target.Scope.Cleanup = Active, "", false
+				app.SetScope(target.Kind, &target.Scope)
+				t.state.Apps[target.Package] = app
+				if err := t.save(); err != nil {
+					return err
+				}
 			}
 			if err := l.Runtime.Activate(ctx, target); err != nil {
 				app := t.state.Apps[target.Package]

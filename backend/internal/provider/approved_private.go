@@ -43,6 +43,13 @@ func (a ApprovedPrivateTargets) ResolvePrivateTargets(ctx context.Context, mappi
 				if err := a.EnsureDSM(ctx, apps.Private, net.JoinHostPort(name, strconv.Itoa(m.PublicPort))); err != nil {
 					return nil, err
 				}
+				// EnsureDSM may have just restored a withdrawn endpoint. Resolve
+				// this request from the resulting durable socket and authority.
+				state, err = a.Store.Load()
+				if err != nil {
+					return nil, err
+				}
+				approved = apps.PinBindings(state)
 			}
 		}
 	}
@@ -83,7 +90,7 @@ func (a ApprovedPrivateTargets) ResolvePrivateTargets(ctx context.Context, mappi
 			if !dsm {
 				return nil, connector.Coded("apps_confirmation_changed", "review the private App binding in App URLs")
 			}
-			return nil, connector.Coded("pin_proxy_required", "review the DSM certificate")
+			return nil, connector.Coded("pin_proxy_required", "review the DSM endpoint")
 		}
 	}
 	return out, ctx.Err()

@@ -12,12 +12,13 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
 	"dsmapp/internal/apps"
 	"dsmapp/internal/cloudflare"
-	"dsmapp/internal/connector"
+
 	"dsmapp/internal/provider"
 )
 
@@ -57,114 +58,91 @@ func TestBoundDSMValidationUnderLifecycleLockDoesNotWrite(t *testing.T) {
 	}
 }
 
-func TestDSMAdminFirstUseAndChangedCertificate(t *testing.T) {
-	for _, web := range []bool{false, true} {
-		t.Run(map[bool]string{false: "self-signed", true: "public-CA"}[web], func(t *testing.T) {
+// Each mutation goes through the production own-domain owner, then a request
+// goes through its Unix proxy using a fresh TLS connection to the replacement.
+func TestOwnDomainReconnectAfterDSMCertificateRotation(t *testing.T) {
+	for _, rotation := range []string{"renew-same-key", "self-signed-new-key", "private-ca-new-key"} {
+		t.Run(rotation, func(t *testing.T) {
 			ctx := context.Background()
-			f := newFixture(t, web)
-			public := "nas.example.com"
-			private := "nas.example.ts.net:5443"
-			if err := f.owner.BindTrustedDSM(ctx, apps.Public, public); connector.ErrorCode(err) != "pin_proxy_required" {
-				t.Fatal("restore established trust", err)
-			}
+			f := newFixture(t, true)
 			if err := f.owner.TrustDSMFirstUse(ctx); err != nil {
 				t.Fatal(err)
 			}
-			for kind, authority := range map[string]string{apps.Public: public, apps.Private: private} {
-				if err := f.owner.BindTrustedDSM(ctx, kind, authority); err != nil {
-					t.Fatal(err)
-				}
-			}
-			before, _ := f.store.Load()
-			if before.DSM.Pin.CertSHA256 == "" || before.DSM.Certificate == nil || before.DSM.Certificate.Issuer == "" || before.DSM.Certificate.Expires == "" {
-				t.Fatalf("missing trusted details: %+v", before.DSM)
-			}
-			if _, err := cloudflare.ApprovedDSMTarget(f.store, f.owner.cfg.DSMPort)(ctx, public); err != nil {
+			tunnel, _, _ := realTunnel(t, f, true)
+			if err := tunnel.Restore(ctx); err != nil {
 				t.Fatal(err)
 			}
-			resolver := provider.ApprovedPrivateTargets{Store: f.store, DSMPort: f.owner.cfg.DSMPort, EnsureDSM: f.owner.BindTrustedDSM}
-			input := []provider.PortMapping{{Protocol: "https", LocalPort: f.dsm.port, PublicPort: 5443}}
-			if _, err := resolver.ResolvePrivateTargets(ctx, input, "nas.example.ts.net"); err != nil {
-				t.Fatal(err)
-			}
-			// Renew with the SAME key. A CA chain or unchanged SPKI is not consent
-			// to a new DSM certificate. Both pin modes must refuse it immediately.
-			old := f.dsm.cert.Load()
-			template := *old.Leaf
-			template.SerialNumber = big.NewInt(time.Now().UnixNano())
-			template.NotAfter = template.NotAfter.Add(time.Hour)
-			key := old.PrivateKey.(crypto.Signer)
-			der, err := x509.CreateCertificate(rand.Reader, &template, &template, key.Public(), key)
+			before, err := f.store.Load()
 			if err != nil {
 				t.Fatal(err)
 			}
-			leaf, _ := x509.ParseCertificate(der)
-			renewed := &tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key, Leaf: leaf}
-			f.roots.AddCert(leaf)
-			f.dsm.cert.Store(renewed)
-			for kind, authority := range map[string]string{apps.Public: public, apps.Private: private} {
-				if err := f.owner.BindTrustedDSM(ctx, kind, authority); connector.ErrorCode(err) != "pin_proxy_required" {
-					t.Fatal("renewal silently trusted", err)
+			old := f.dsm.cert.Load()
+			replacement := testCertificate(t)
+			if rotation != "self-signed-new-key" {
+				parent := testCertificate(t)
+				if rotation == "renew-same-key" {
+					parent, replacement = old, old
 				}
+				template := *replacement.Leaf
+				template.SerialNumber = big.NewInt(time.Now().UnixNano())
+				template.IsCA, template.KeyUsage = false, x509.KeyUsageDigitalSignature
+				key := replacement.PrivateKey.(crypto.Signer)
+				der, err := x509.CreateCertificate(rand.Reader, &template, parent.Leaf, key.Public(), parent.PrivateKey)
+				if err != nil {
+					t.Fatal(err)
+				}
+				replacement = &tls.Certificate{Certificate: [][]byte{der, parent.Certificate[0]}, PrivateKey: key}
 			}
-			if _, err := resolver.ResolvePrivateTargets(ctx, input, "nas.example.ts.net"); connector.ErrorCode(err) != "pin_proxy_required" {
-				t.Fatal("private bypass", err)
+			f.dsm.cert.Store(replacement)
+			f.dsm.server.CloseClientConnections()
+			ep := before.DSM.Public
+			if code, _, err := request(t, f.store.Dir, ep.Socket, ep.Authority); err != nil || code != 200 {
+				t.Fatal("running proxy refused the new certificate", code, err)
 			}
-			if code, _, err := request(t, f.store.Dir, before.DSM.Public.Socket, public); err == nil && code == 200 {
-				t.Fatal("old proxy served renewed certificate")
+			if err := tunnel.Start(ctx, cloudflare.Request{Mode: "domain"}); err != nil {
+				t.Fatal("reconnect failed", err)
 			}
-			if err := f.owner.TrustDSMFirstUse(ctx); err != nil {
-				t.Fatal(err)
+			after, err := f.store.Load()
+			if err != nil || !reflect.DeepEqual(before.DSM, after.DSM) || tunnel.Status().Code != "" {
+				t.Fatal("reconnect changed the approved endpoint or remained blocked", err, tunnel.Status())
 			}
-			unchanged, _ := f.store.Load()
-			if !reflect.DeepEqual(before.DSM.Pin, unchanged.DSM.Pin) {
-				t.Fatal("reconnect replaced pin")
+			private := provider.ApprovedPrivateTargets{Store: f.store, DSMPort: f.owner.cfg.DSMPort, EnsureDSM: f.owner.BindTrustedDSM}
+			input := []provider.PortMapping{{Protocol: "https", LocalPort: f.dsm.port, PublicPort: 5443}}
+			if _, err := private.ResolvePrivateTargets(ctx, input, "nas.example.ts.net"); err != nil {
+				t.Fatal("private mapping failed", err)
 			}
 			review, err := f.api.InspectDSM(ctx, apps.DSMInspectRequest{Scope: apps.Public})
-			if err != nil || review.DSM == nil || review.DSM.Pin.Previous == nil {
-				t.Fatal("no changed review", review, err)
-			}
-			if _, err = f.api.SetDSM(ctx, apps.DSMRequest{Scope: apps.Public, DSM: review.DSM, Token: review.Token}); err != nil {
-				t.Fatal(err)
-			}
-			after, _ := f.store.Load()
-			if after.DSM.Public == nil || after.DSM.Private == nil || after.DSM.Pin.CertSHA256 == before.DSM.Pin.CertSHA256 {
-				t.Fatal("trust did not restore both scopes", after.DSM)
-			}
-			if review, err = f.api.InspectDSM(ctx, apps.DSMInspectRequest{Scope: apps.Public}); err != nil || review.DSM != nil {
-				t.Fatal("public review remained", review, err)
-			}
-			if _, err = resolver.ResolvePrivateTargets(ctx, input, "nas.example.ts.net"); err != nil {
-				t.Fatal("private did not recover", err)
+			if err != nil || review.DSM != nil {
+				t.Fatal("unexpected certificate review", review, err)
 			}
 		})
 	}
 }
 
-func TestDSMRetainedTrustAfterEndpointWithdrawal(t *testing.T) {
+// Previous releases withdrew the public endpoint after a sustained mismatch.
+// Restore uses the retained port and enabled domain without an administrator.
+func TestUpgradeRestoresWithdrawnDomainWithLegacyPin(t *testing.T) {
 	ctx := context.Background()
 	f := newFixture(t, false)
-	if err := f.owner.TrustDSMFirstUse(ctx); err != nil {
+	if err := f.store.Update(ctx, func(s *apps.State) error {
+		s.DSM = &apps.DSMState{Port: f.dsm.port, Pin: apps.Pin{Mode: "S", SPKI: strings.Repeat("b", 64), CertSHA256: strings.Repeat("a", 64)}}
+		return nil
+	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.owner.BindTrustedDSM(ctx, apps.Public, "nas.example.com"); err != nil {
+	tunnel, _, _ := realTunnel(t, f, true)
+	if err := tunnel.Restore(ctx); err != nil {
 		t.Fatal(err)
 	}
-	state, _ := f.store.Load()
-	binding := apps.PinBindings(state)[0]
-	if err := (apps.StorePinState{Store: f.store}).Suspend(ctx, binding, "cert_mismatch", false); err != nil {
+	if err := f.owner.Lifecycle().Recover(ctx); err != nil {
 		t.Fatal(err)
 	}
-	f.dsm.cert.Store(testCertificate(t))
-	if err := f.owner.TrustDSMFirstUse(ctx); err != nil {
-		t.Fatal(err)
+	state, err := f.store.Load()
+	if err != nil || state.DSM == nil || state.DSM.Public == nil || state.DSM.Private != nil || tunnel.Status().Code != "" {
+		t.Fatal("upgrade did not restore just the configured domain", err, state.DSM, tunnel.Status())
 	}
-	if err := f.owner.BindTrustedDSM(ctx, apps.Public, "nas.example.com"); connector.ErrorCode(err) != "pin_proxy_required" {
-		t.Fatal("withdrawal lost trust history", err)
-	}
-	review, err := f.api.InspectDSM(ctx, apps.DSMInspectRequest{Scope: apps.Public})
-	if err != nil || review.DSM == nil || review.DSM.Pin.PreviousSPKI == "" {
-		t.Fatal("missing previous pin", review, err)
+	if code, _, err := request(t, f.store.Dir, state.DSM.Public.Socket, state.DSM.Public.Authority); err != nil || code != 200 {
+		t.Fatal("restored endpoint did not forward", code, err)
 	}
 }
 
@@ -215,11 +193,11 @@ func TestQuickDSMUsesPinnedHTTPSAndOnlyCurrentAuthority(t *testing.T) {
 	state, _ := f.store.Load()
 	f.dsm.cert.Store(testCertificate(t))
 	f.dsm.server.CloseClientConnections()
-	if err := f.owner.BindTrustedDSM(ctx, apps.Public, "second.trycloudflare.com"); connector.ErrorCode(err) != "pin_proxy_required" {
-		t.Fatal("changed certificate trusted", err)
+	if err := f.owner.BindTrustedDSM(ctx, apps.Public, "second.trycloudflare.com"); err != nil {
+		t.Fatal("changed certificate rejected", err)
 	}
-	if code, _, err := request(t, f.store.Dir, apps.QuickDSMSocketID, "second.trycloudflare.com"); err == nil && code == 200 {
-		t.Fatal("replacement certificate served")
+	if code, _, err := request(t, f.store.Dir, apps.QuickDSMSocketID, "second.trycloudflare.com"); err != nil || code != 200 {
+		t.Fatal("replacement certificate failed", code, err)
 	}
 	after, _ := f.store.Load()
 	if !reflect.DeepEqual(state.DSM.Pin, after.DSM.Pin) {

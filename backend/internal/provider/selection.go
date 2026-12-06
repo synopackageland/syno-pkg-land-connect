@@ -271,7 +271,7 @@ func (m *Selection) Restore(ctx context.Context) error {
 		err = m.registry[m.saved.Provider].Restore(ctx)
 	}
 	// A provider that reports its own failure, such as Cloudflare waiting for
-	// the DSM certificate review, also reports its recovery; never mask it.
+	// the DSM endpoint review, also reports its recovery; never mask it.
 	m.failed = err != nil && m.registry[m.saved.Provider].Status().State != "failed"
 	return err
 }

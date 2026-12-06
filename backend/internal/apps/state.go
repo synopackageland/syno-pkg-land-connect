@@ -59,6 +59,23 @@ func (s Store) Load() (State, error) {
 	if err != nil || decode(raw, &state) != nil || state.Validate() != nil {
 		return EmptyState(), ErrCorrupt
 	}
+	// Old versions recorded W/S pins for the DSM listener. Keep each approved
+	// port, socket and authority, and discard the obsolete certificate identity.
+	local := Pin{Mode: string(ModeLocalDSM)}
+	if state.DSM != nil {
+		state.DSM.Pin = local
+		state.DSM.Certificate = nil
+	}
+	for pkg, app := range state.Apps {
+		if IsCustom(pkg) {
+			continue
+		}
+		for _, scope := range []*Scope{app.Public, app.Private} {
+			if scope != nil && EntryPath(scope.Binding.Entry) != "" {
+				scope.Binding.Pin = local
+			}
+		}
+	}
 	return state, nil
 }
 

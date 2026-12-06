@@ -142,8 +142,8 @@ test.each([
   f.done()
 })
 
-const pinS={mode:'S' as const,certSha256:'ca'.repeat(32),spki:'3f9a0c'.repeat(10)+'ab12',issuer:'Synology Inc. CA',notAfter:'2030-06-30T00:00:00Z'}
-const dsmHandlers=()=>({'apps.inspectdsm':()=>({scope:'public',dsm:{port:5001,pin:pinS},token:'dsm-review'}),'apps.setdsm':()=>({approved:true})})
+const localDsm={mode:'local-dsm' as const,issuer:'',notAfter:''}
+const dsmHandlers=()=>({'apps.inspectdsm':()=>({scope:'public',dsm:{port:5001,pin:localDsm},token:'dsm-review'}),'apps.setdsm':()=>({approved:true})})
 async function approveDsm(f:ReturnType<typeof fixture>,where:HTMLElement){
  const review=where.querySelector<HTMLElement>('[data-dsm-review]')!
  expect(review.textContent).toContain(a('dsmReview.title'))
@@ -154,18 +154,17 @@ async function approveDsm(f:ReturnType<typeof fixture>,where:HTMLElement){
  expect(d.hasAttribute('data-dsm-only')).toBe(true)
  expect(d.textContent).toContain(a('approve.dsmOnly'))
  expect(d.querySelector('[data-approve-dsm]')?.textContent).toContain(a('approve.dsmSection').replace('{port}','5001'))
- expect(d.querySelector('[data-approve-dsm]')?.textContent).toContain(fingerprint(pinS.certSha256))
- expect(d.querySelector('[data-approve-dsm]')?.textContent).toContain('Synology Inc. CA')
+ expect(d.querySelector('[data-approve-dsm]')?.textContent).not.toContain(a('cert.fingerprint'))
  expect(d.querySelector('[data-dsm-change-reason]')?.textContent).toBe(a('dsmReview.line'))
  expect(d.querySelector('[data-approve-notes]')).toBeNull()
  // App-only lines stay out of a DSM-only approval.
  for(const only of ['[data-approve-app]','[data-approve-notes]'])expect(d.querySelector(only),only).toBeNull()
  expect(f.call.mock.calls.map(c=>c[0])).not.toContain('apps.setdsm')
  d.querySelector<HTMLElement>('[data-approve-confirm]')!.click();await settle()
- expect(f.call).toHaveBeenCalledWith('apps.setdsm',{scope:'public',dsm:{port:5001,pin:pinS},token:'dsm-review'})
+ expect(f.call).toHaveBeenCalledWith('apps.setdsm',{scope:'public',dsm:{port:5001,pin:localDsm},token:'dsm-review'})
 }
 
-test('Home: a domain that needs the DSM certificate reviewed is under Needs attention, and the review sends what was shown',async()=>{
+test('Home: a domain that needs its DSM endpoint reviewed is under Needs attention, and the review sends what was shown',async()=>{
  const f=fixture(base(),dsmHandlers(),[needsDsm]);await settle()
  const overview=f.root.querySelector<HTMLElement>('[data-page="status"]')!
  expect(overview.querySelector('[data-lane-reason]')).toBeNull()
@@ -186,7 +185,7 @@ test('Cloudflare page: the DSM review replaces the raw failure and approval refr
  f.done()
 })
 
-test('an already approved DSM certificate opens no dialog, and a stale review is explained',async()=>{
+test('an already approved DSM endpoint opens no dialog, and a stale review is explained',async()=>{
  const f=fixture(base(),{'apps.inspectdsm':()=>({scope:'public'})},[needsDsm]);await settle()
  f.root.querySelector<HTMLElement>('[data-dsm-review-open]')!.click();await settle()
  expect(dialog()).toBeNull()
@@ -201,24 +200,24 @@ test('an already approved DSM certificate opens no dialog, and a stale review is
 
 // Tailscale routes DSM through the same pinned proxy, for the private scope.
 const tsNeedsDsm={provider:'tailscale',state:'failed',code:'pin_proxy_required',mappings:[]}
-const privateHandlers=()=>({'apps.inspectdsm':()=>({scope:'private',dsm:{port:5001,pin:pinS},token:'dsm-private'}),'apps.setdsm':()=>({approved:true})})
+const privateHandlers=()=>({'apps.inspectdsm':()=>({scope:'private',dsm:{port:5001,pin:localDsm},token:'dsm-private'}),'apps.setdsm':()=>({approved:true})})
 async function approvePrivateDsm(f:ReturnType<typeof fixture>,where:HTMLElement){
  const review=where.querySelector<HTMLElement>('[data-dsm-review][data-dsm-review-provider="tailscale"]')!
- expect(review.textContent).toContain(a('dsmReview.private.title'))
- expect(review.textContent).toContain(a('dsmReview.private.line'))
+ expect(review.textContent).toContain(a('dsmReview.title'))
+ expect(review.textContent).toContain(a('dsmReview.line'))
  review.querySelector<HTMLElement>('[data-dsm-review-open]')!.click();await settle()
  expect(f.call).toHaveBeenCalledWith('apps.inspectdsm',{scope:'private'})
  const d=dialog()!
  expect(d.dataset.scope).toBe('private')
  expect(d.hasAttribute('data-dsm-only')).toBe(true)
  expect(d.textContent).toContain(a('approve.dsmOnly'))
- expect(d.querySelector('[data-approve-dsm]')?.textContent).toContain(fingerprint(pinS.certSha256))
+ expect(d.querySelector('[data-approve-dsm]')?.textContent).not.toContain(a('cert.fingerprint'))
  expect(d.querySelector('[data-dsm-change-reason]')?.textContent).toBe(a('dsmReview.line'))
  expect(d.querySelector('[data-approve-notes]')).toBeNull()
  // Cloudflare's public lines stay out of a private approval.
  for(const only of ['[data-approve-app]','[data-approve-notes]'])expect(d.querySelector(only),only).toBeNull()
  d.querySelector<HTMLElement>('[data-approve-confirm]')!.click();await settle()
- expect(f.call).toHaveBeenCalledWith('apps.setdsm',{scope:'private',dsm:{port:5001,pin:pinS},token:'dsm-private'})
+ expect(f.call).toHaveBeenCalledWith('apps.setdsm',{scope:'private',dsm:{port:5001,pin:localDsm},token:'dsm-private'})
 }
 
 test('Tailscale page: the DSM review replaces the raw failure and approves the private scope',async()=>{
@@ -245,15 +244,15 @@ test('a private review with DSM already approved points to the private Apps',asy
  const f=fixture(base(),{'apps.inspectdsm':()=>({scope:'private'})},[tsNeedsDsm]);await settle()
  f.root.querySelector<HTMLElement>('[data-dsm-review-open]')!.click();await settle()
  expect(dialog()).toBeNull()
- expect(document.body.textContent).toContain(a('dsmReview.private.current'))
+ expect(document.body.textContent).toContain(a('dsmReview.current'))
  f.done()
 })
 
 test('pin_proxy_required and every apps code are localized in all 9 locales without a trailing period',()=>{
  for(const locale of ['en','zh-TW','zh-CN','ja','ko','de','fr','es','it']){
   for(const key of ['title','line','current']){
-   const text=translate(locale,'apps.dsmReview.private.'+key)
-   expect(text,`${locale} ${key}`).not.toBe('apps.dsmReview.private.'+key)
+   const text=translate(locale,'apps.dsmReview.'+key)
+   expect(text,`${locale} ${key}`).not.toBe('apps.dsmReview.'+key)
    expect(text,`${locale} ${key}`).not.toMatch(/[.。]$/)
   }
   for(const code of ['pin_proxy_required','apps_confirmation_changed','apps_unavailable','apps_state_corrupt','apps_waiting','apps_update_required','apps_cleanup_required']){
@@ -336,27 +335,6 @@ test('the first workers.dev DSM hostname can be edited with the App hostname',as
  f.done()
 })
 
-test('trusting a changed certificate clears every review surface after fresh status',async()=>{
- const connections=[{...needsDsm},{...tsNeedsDsm}]
- const nextPin={...pinS,previous:{issuer:'Previous issuer',notAfter:'2026-01-01T00:00:00Z'}}
- const f=fixture(base(),{
-  'apps.inspectdsm':()=>({scope:'public',dsm:{port:5001,pin:nextPin},token:'changed'}),
-  'apps.setdsm':()=>{for(const c of connections){c.state='connected';c.code=''};return {approved:true}},
- },connections)
- await settle();await open(f.root)
- for(const pageName of ['status','apps','cloudflare','tailscale']){
-  const surface=f.root.querySelector(`[data-page="${pageName}"]`)!
-  expect(surface.querySelector('[data-dsm-review-open]'),pageName).not.toBeNull()
- }
- page(f.root).querySelector<HTMLElement>('[data-dsm-review-open]')!.click();await settle()
- expect(dialog()!.querySelector('[data-dsm-cert-change]')?.textContent).toContain('Previous issuer')
- expect(dialog()!.querySelector('[data-dsm-cert-change]')?.textContent).toContain(translate('en','apps.dsmReview.replacement'))
- dialog()!.querySelector<HTMLElement>('[data-approve-confirm]')!.click();await settle()
- expect(f.root.querySelector('[data-dsm-review]')).toBeNull()
- expect(dialog()).toBeNull()
- f.done()
-})
-
 test('a valid but stale DSM route is refreshed immediately when inspection returns no review',async()=>{
  const connections=[{...tsNeedsDsm}]
  const f=fixture(base(),{'apps.inspectdsm':params=>{
@@ -371,17 +349,6 @@ test('a valid but stale DSM route is refreshed immediately when inspection retur
  f.done()
 })
 
-
-test('first-use trust result shows issuer and expiry without a review step',async()=>{
- const trustedDsm={issuer:'Local DSM issuer',notAfter:'2029-10-26T00:00:00Z'}
- const f=fixture(base(),{'connection.status':()=>({provider:'multiple',state:'connected',trustedDsm,connections:[{...needsDsm,state:'connected',code:''}]})})
- await settle()
- const details=f.root.querySelector('[data-page="cloudflare"] [data-dsm-trusted]')!
- expect(details.textContent).toContain('Local DSM issuer')
- expect(details.textContent).toContain('2029-10-26')
- expect(f.root.querySelector('[data-dsm-review-open]')).toBeNull()
- f.done()
-})
 
 test('entry and protection changes have distinct root causes',async()=>{
  const {entryChangeTitleKey}=await import('../src/connect/appUrls')
