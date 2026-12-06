@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {onMounted,ref} from 'vue'
-import {AppRoot} from '@synopackageland/ui'
+import {AppRoot,Button} from '@synopackageland/ui'
 import {createClient,type Context} from '@synopackageland/sdk'
 import PhoneSection from '../components/phone/PhoneSection.vue'
 import {usePhoneHome} from '../connect/phoneHome'
@@ -39,7 +39,7 @@ onMounted(refresh)
 <template>
  <AppRoot :locale="uiLocale(ctx.locale)" style="height:100%;overflow:auto">
   <main class="mobile-home">
-   <header><h1>Syno Connect Mobile</h1><button :disabled="loading" @click="refresh">{{translate(ctx.locale,'ux.refresh')}}</button></header>
+   <header><h1>Syno Connect Mobile</h1><Button :disabled="loading" @click="refresh">{{translate(ctx.locale,'ux.refresh')}}</Button></header>
    <p v-if="error" role="alert">{{error}}</p>
    <PhoneSection v-if="ready" :locale="ctx.locale" :routes="phone.routes.value" :route="phone.route.value" :open="phone.open.value" @pick="phone.pick" @update:open="phone.setOpen" />
   </main>
@@ -47,5 +47,6 @@ onMounted(refresh)
 </template>
 <style scoped>
 .mobile-home{padding:var(--ui-space-5);max-width:1200px;margin:auto}
-.mobile-home header{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.mobile-home header{padding-bottom:var(--ui-space-3);display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.mobile-home h1{font-size:1.2rem;font-weight:600}
 </style>

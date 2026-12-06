@@ -1,4 +1,4 @@
-// Phone section screenshots of the real Vue UI (the Overview's Phone section,
+// Phone section screenshots of the real Vue UI (the Mobile home page,
 // on Connect's ways or the Local network) with synthetic, public-safe answers. No DSM,
 // Cloudflare, NetBird or Tailscale is contacted. Each shot decodes nothing
 // itself; tests/phone-qr-decode.py checks the codes in the PNGs.
@@ -28,7 +28,7 @@ const connections=lanOnly?[]:q.get('s')==='cf'?cfOnly:quick?[{provider:'cloudfla
  {provider:'netbird',state:'connected',netbirdFQDN:'netbird.example.com',netbirdIP:'192.0.2.22',endpoints:[{url:'http://192.0.2.22:5000/',public:false,localPort:5000},{url:'http://netbird.example.com:5000/',public:false,localPort:5000}],shareUrl:''},
  {provider:'ipv6',state:'disconnected',shareUrl:''},
 ]
-const ctx=createStandaloneContext({displayName:'Syno Connect Center',locale:q.get('l')||'en',user:{name:'Administrator',isAdmin:true},
+const ctx=createStandaloneContext({displayName:'Syno Connect Mobile',locale:q.get('l')||'en',user:{name:'Administrator',isAdmin:true},
  async call(method,params){
   if(method==='app.status')return {admin:true,nasName:'DiskStation'}
   if(method==='phone.addnas')return {name:'DiskStation',ports:true,addresses:[{url:'https://192.0.2.20:5001',kind:'lan',sha256:pin}]}
@@ -103,7 +103,7 @@ try{
   await page.locator(shot.viewport?'[data-phone-way]':'[data-home-phone]').first().evaluate(e=>e.scrollIntoView({block:'start'}))
   // Catalog screenshots carry only the synthetic fixture and its documentation IP range.
   for(const url of await page.locator('[data-phone-route-url]').allTextContents())
-   if(!/^https?:\/\/(?:192\.0\.2\.\d+|(?:[a-z-]+\.)*example\.(?:com|workers\.dev))(?::\d+)?(?:\/m|\/webman\/3rdparty\/SynoPkgConnect\/m\/index\.html)$/.test(url))throw new Error('Non-catalog address: '+url)
+   if(!/^https?:\/\/(?:192\.0\.2\.\d+|(?:[a-z-]+\.)*example\.(?:com|workers\.dev))(?::\d+)?\/m$/.test(url))throw new Error('Non-catalog address: '+url)
   await page.waitForTimeout(400)
   await page.screenshot({path:resolve(out,shot.name+'.png')})
   if(errors.length)throw new Error(`${shot.name}: ${errors.join('; ')}`)
