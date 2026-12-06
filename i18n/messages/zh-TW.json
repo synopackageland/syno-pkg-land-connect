@@ -1148,7 +1148,7 @@
   "lanswitch.unavailable": "確認用的連接埠已被其他 App 使用，因此不會提供區域網路位址",
   "lanswitch.unsaved": "無法儲存設定",
   "lanswitch.found": "DSM 就在你的區域網路上",
-  "lanswitch.signin": "走區域網路位址比經過 Cloudflare 更快。到那裡要再登入一次。",
-  "lanswitch.certificate": "瀏覽器會對 DSM 自己的憑證顯示警告：請選「進階」，再選繼續前往。",
+  "lanswitch.signin": "走區域網路位址比經過 Cloudflare 更快。到那裡要再登入一次",
+  "lanswitch.certificate": "瀏覽器會對 DSM 自己的憑證顯示警告：請選「進階」，再選繼續前往",
   "lanswitch.open": "在區域網路開啟 DSM"
 }

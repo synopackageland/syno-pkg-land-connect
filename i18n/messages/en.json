@@ -1148,7 +1148,7 @@
   "lanswitch.unavailable": "Another app uses the check's port, so the local network is not offered",
   "lanswitch.unsaved": "The setting could not be saved",
   "lanswitch.found": "DSM is on your local network",
-  "lanswitch.signin": "Its local address is faster than going through Cloudflare. You sign in again there.",
-  "lanswitch.certificate": "The browser warns about DSM's own certificate: choose Advanced, then continue.",
+  "lanswitch.signin": "Its local address is faster than going through Cloudflare. You sign in again there",
+  "lanswitch.certificate": "The browser warns about DSM's own certificate: choose Advanced, then continue",
   "lanswitch.open": "Open DSM on the local network"
 }

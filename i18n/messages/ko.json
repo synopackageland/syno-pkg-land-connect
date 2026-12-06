@@ -1148,7 +1148,7 @@
   "lanswitch.unavailable": "다른 앱이 확인용 포트를 사용하고 있어 로컬 네트워크를 안내하지 않습니다",
   "lanswitch.unsaved": "설정을 저장할 수 없습니다",
   "lanswitch.found": "DSM이 로컬 네트워크에 있습니다",
-  "lanswitch.signin": "로컬 주소가 Cloudflare를 거치는 것보다 빠릅니다. 그곳에서 다시 로그인하세요.",
-  "lanswitch.certificate": "브라우저가 DSM 자체 인증서에 대해 경고합니다. '고급'을 선택한 다음 계속하세요.",
+  "lanswitch.signin": "로컬 주소가 Cloudflare를 거치는 것보다 빠릅니다. 그곳에서 다시 로그인하세요",
+  "lanswitch.certificate": "브라우저가 DSM 자체 인증서에 대해 경고합니다. '고급'을 선택한 다음 계속하세요",
   "lanswitch.open": "로컬 네트워크에서 DSM 열기"
 }

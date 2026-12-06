@@ -1148,7 +1148,7 @@
   "lanswitch.unavailable": "確認用のポートを別のアプリが使っているため、ローカルネットワークは案内されません",
   "lanswitch.unsaved": "設定を保存できませんでした",
   "lanswitch.found": "DSM はローカルネットワーク上にあります",
-  "lanswitch.signin": "ローカルアドレスは Cloudflare 経由より高速です。移動先で再度サインインしてください。",
-  "lanswitch.certificate": "ブラウザーが DSM 自身の証明書について警告します。「詳細設定」を選び、そのまま進んでください。",
+  "lanswitch.signin": "ローカルアドレスは Cloudflare 経由より高速です。移動先で再度サインインしてください",
+  "lanswitch.certificate": "ブラウザーが DSM 自身の証明書について警告します。「詳細設定」を選び、そのまま進んでください",
   "lanswitch.open": "ローカルネットワークで DSM を開く"
 }

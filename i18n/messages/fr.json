@@ -1148,7 +1148,7 @@
   "lanswitch.unavailable": "Une autre application utilise le port de la vérification : le réseau local n'est donc pas proposé",
   "lanswitch.unsaved": "Impossible d'enregistrer le paramètre",
   "lanswitch.found": "DSM est sur votre réseau local",
-  "lanswitch.signin": "Son adresse locale est plus rapide que le passage par Cloudflare. Vous vous y reconnectez.",
-  "lanswitch.certificate": "Le navigateur avertit au sujet du certificat propre à DSM : choisissez Paramètres avancés, puis continuez.",
+  "lanswitch.signin": "Son adresse locale est plus rapide que le passage par Cloudflare. Vous vous y reconnectez",
+  "lanswitch.certificate": "Le navigateur avertit au sujet du certificat propre à DSM : choisissez Paramètres avancés, puis continuez",
   "lanswitch.open": "Ouvrir DSM sur le réseau local"
 }

@@ -1148,7 +1148,7 @@
   "lanswitch.unavailable": "Un'altra app usa la porta della verifica, quindi la rete locale non viene proposta",
   "lanswitch.unsaved": "Impossibile salvare l'impostazione",
   "lanswitch.found": "DSM è sulla tua rete locale",
-  "lanswitch.signin": "Il suo indirizzo locale è più veloce del passaggio da Cloudflare. Lì accedi di nuovo.",
-  "lanswitch.certificate": "Il browser avvisa del certificato proprio di DSM: scegli Avanzate, poi continua.",
+  "lanswitch.signin": "Il suo indirizzo locale è più veloce del passaggio da Cloudflare. Lì accedi di nuovo",
+  "lanswitch.certificate": "Il browser avvisa del certificato proprio di DSM: scegli Avanzate, poi continua",
   "lanswitch.open": "Apri DSM sulla rete locale"
 }
