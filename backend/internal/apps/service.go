@@ -217,7 +217,7 @@ func (s *Service) open(ctx context.Context, packages []string, kind, token strin
 		if approval.Scope.Binding.Port != app.Port || approval.Scope.Binding.Summary != app.Summary {
 			return Mutation{}, ErrInvalid
 		}
-		if previous != nil && previous.Binding.Pin.Mode != approval.Scope.Binding.Pin.Mode {
+		if previous != nil && !previous.Binding.canReenable(approval.Scope.Binding) {
 			return Mutation{}, ErrInvalid
 		}
 		approvals = append(approvals, approval)

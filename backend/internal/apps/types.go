@@ -46,6 +46,21 @@ type Binding struct {
 	Pin        Pin           `json:"pin"`
 }
 
+// An independent listener keeps its W/S policy. Moving to or from a native
+// DSM path changes the TLS peer and therefore the policy shown for approval.
+func (b Binding) canReenable(next Binding) bool {
+	if b.Pin.Mode == next.Pin.Mode {
+		return true
+	}
+	independent := func(b Binding) bool {
+		return EntryPath(b.Entry) == "" && (b.Pin.Mode == string(ModeS) || b.Pin.Mode == string(ModeW))
+	}
+	local := func(b Binding) bool {
+		return EntryPath(b.Entry) != "" && b.Pin.validLocalDSM()
+	}
+	return independent(b) && local(next) || local(b) && independent(next)
+}
+
 type Scope struct {
 	Provider  string  `json:"provider,omitempty"`
 	State     string  `json:"state"`

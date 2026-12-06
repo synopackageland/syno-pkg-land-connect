@@ -74,7 +74,7 @@ func (l Lifecycle) OpenWithDSM(ctx context.Context, target Target, reenable bool
 			return ErrConfirmationChanged
 		}
 		old := t.state.Apps[target.Package].Scope(target.Kind)
-		if reenable && (old == nil || old.State != Paused || old.Binding.Pin.Mode != target.Scope.Binding.Pin.Mode) {
+		if reenable && (old == nil || old.State != Paused || !old.Binding.canReenable(target.Scope.Binding)) {
 			return ErrInvalid
 		}
 		if old != nil && old.State == Active {

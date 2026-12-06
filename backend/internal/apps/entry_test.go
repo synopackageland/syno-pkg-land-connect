@@ -228,6 +228,12 @@ func TestFollowEntriesInBothDirections(t *testing.T) {
 				t.Fatal(err)
 			}
 			sc := state.Apps[g.Package].Public
+			if c.before != "" && c.after == "" {
+				if sc.State != Paused || sc.Reason != "entry_changed" || len(state.EntryActivity) != 0 {
+					t.Fatal("independent listener requires a new App pin", sc)
+				}
+				return
+			}
 			if sc.State != Active || sc.Binding.Port != c.newPort || EntryPath(sc.Binding.Entry) != c.after || sc.Authority != scope.Authority || len(state.EntryActivity) != 1 {
 				t.Fatalf("migration: %+v", state)
 			}

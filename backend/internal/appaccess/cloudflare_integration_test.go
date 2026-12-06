@@ -104,6 +104,19 @@ func TestNativeEntryReenableWithProductionCloudflareResolver(t *testing.T) {
 	if code, _, err := request(t, f.store.Dir, scope.Socket, scope.Authority, "/synopkgland/ExampleApp/"); err != nil || code != 200 {
 		t.Fatal("recovered DSM-hosted app did not forward", code, err)
 	}
+
+	// Leaving DSM's listener requires a fresh pin for the independent App.
+	writeMetadata(t, f.discovery.PackagesDir, "ExampleApp", f.app.port)
+	if err := f.owner.FollowEntries(ctx); err != nil {
+		t.Fatal(err)
+	}
+	a = inspect(t, f, "ExampleApp", apps.Public)
+	if a.Pin.Mode != string(apps.ModeS) || a.Pin.SPKI != apps.SPKI(f.app.cert.Load().Leaf) {
+		t.Fatal("local DSM trust leaked to a separate listener", a.Pin)
+	}
+	if _, err := f.api.Reenable(ctx, apps.ReenableRequest{Package: "ExampleApp", Scope: apps.Public, Approval: &a}); err != nil {
+		t.Fatal("confirmed independent App pin was rejected", err)
+	}
 }
 
 type processFake struct{ alive atomic.Bool }
