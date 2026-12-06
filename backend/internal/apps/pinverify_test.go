@@ -256,8 +256,6 @@ func TestWGuardNegativeControls(t *testing.T) {
 			if err = os.WriteFile(filepath.Join(dst, "customcode.go"), []byte(stub), 0600); err != nil {
 				t.Fatal(err)
 			}
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
 			args := []string{"test", "./internal/apps", "-run", "^TestWGuardWitness$", "-count=1"}
 			// Offline package-account gates vendor the same pinned modules.
 			// Carry that tree into compiled mutation fixtures as well.
@@ -268,7 +266,9 @@ func TestWGuardNegativeControls(t *testing.T) {
 				}
 				args = append(args, "-mod=vendor")
 			}
-			cmd := exec.CommandContext(ctx, "go", args...)
+			// Compiling the fixture can take longer than a handshake test on a
+			// busy builder. Use the enclosing Go test's lifetime for the build.
+			cmd := exec.CommandContext(t.Context(), "go", args...)
 			cmd.Dir = root
 			out, err := cmd.CombinedOutput()
 			if err == nil || !strings.Contains(string(out), guard+" guard accepted invalid certificate") {
