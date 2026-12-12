@@ -113,6 +113,7 @@ func NewPinProxy(cfg PinConfig) (*PinProxy, error) {
 	cfg.Binding.Names = append([]string(nil), b.Names...)
 	p := &PinProxy{cfg: cfg, runtime: PinRuntime{Status: "active"}, conns: make(map[*pinConn]struct{})}
 	target := &url.URL{Scheme: "https", Host: net.JoinHostPort(cfg.Verifier.o.Host, strconv.Itoa(b.Port))}
+	route := routeFor(cfg.Provider, b.Provider)
 	p.tr = &http.Transport{Proxy: nil, DialTLSContext: p.dial, ForceAttemptHTTP2: false,
 		MaxIdleConns: 128, MaxIdleConnsPerHost: 64, IdleConnTimeout: 30 * time.Second}
 	p.rp = &httputil.ReverseProxy{
@@ -128,9 +129,10 @@ func NewPinProxy(cfg PinConfig) (*PinProxy, error) {
 			if cfg.Provider == "cloudflared" {
 				r.Out.Host = r.In.Host
 			}
-			for _, h := range []string{"Forwarded", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Forwarded-For"} {
+			for _, h := range []string{"X-Forwarded-Host", "X-Forwarded-Proto"} {
 				r.Out.Header.Del(h)
 			}
+			setClientAddress(route, r.In.Header, r.Out.Header)
 		}, Transport: p.tr, FlushInterval: 0, BufferPool: pinBuffers{},
 		// ReverseProxy flushes SSE and unknown-length responses immediately even
 		// with a zero interval; WebSocket upgrades use its separate duplex path.
@@ -163,7 +165,9 @@ func NewPinProxy(cfg PinConfig) (*PinProxy, error) {
 }
 
 // forwardDSM sends an upload's request to DSM over the pinned transport, as
-// Rewrite does for forwarded requests.
+// Rewrite does for forwarded requests. The upload code builds these requests
+// itself, partly from page-supplied headers, so the client address comes only
+// from the context ServeHTTP set (withClientAddress).
 func (p *PinProxy) forwardDSM(target *url.URL) bigupload.Forwarder {
 	return func(req *http.Request) (*http.Response, error) {
 		out := req.Clone(req.Context())
@@ -172,9 +176,10 @@ func (p *PinProxy) forwardDSM(target *url.URL) bigupload.Forwarder {
 		if p.cfg.Provider != "cloudflared" {
 			out.Host = p.cfg.Binding.Authority
 		}
-		for _, h := range []string{"Forwarded", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Forwarded-For"} {
+		for _, h := range []string{"X-Forwarded-Host", "X-Forwarded-Proto"} {
 			out.Header.Del(h)
 		}
+		setContextClientAddress(req.Context(), out.Header)
 		return p.tr.RoundTrip(out)
 	}
 }
@@ -530,7 +535,7 @@ func (p *PinProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if p.uploads != nil && bigupload.Handles(r.URL.Path) {
-		p.uploads.ServeHTTP(w, r)
+		p.uploads.ServeHTTP(w, withClientAddress(r, routeFor(p.cfg.Provider, p.cfg.Binding.Provider)))
 		return
 	}
 	if b := p.cfg.Binding; b.EntryPath != "" {

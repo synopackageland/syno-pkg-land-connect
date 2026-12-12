@@ -74,7 +74,7 @@ var dropped = map[string]bool{
 	"keep-alive": true, "upgrade": true, "te": true, "trailer": true, "expect": true, "proxy-authorization": true,
 	"proxy-connection": true, "forwarded": true, "x-forwarded-for": true, "x-forwarded-host": true,
 	"x-forwarded-proto": true, "user-agent": true, "origin": true, "referer": true, "accept-encoding": true,
-	"accept-language": true, "cf-connecting-ip": true,
+	"accept-language": true, "cf-connecting-ip": true, "x-real-ip": true, "true-client-ip": true,
 }
 
 type createBody struct {
@@ -174,7 +174,9 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 	dsmReq.Header.Set("Accept-Encoding", "identity")
 
-	ctx, cancel := context.WithCancel(context.Background())
+	// The session outlives this request but keeps its values: the proxy
+	// records the verified client address there for DSM to see.
+	ctx, cancel := context.WithCancel(context.WithoutCancel(r.Context()))
 	s := &session{m: h.m, id: randomID(), owner: owner, nonce: in.Nonce, mode: in.Mode, request: dsmReq, forward: h.forward,
 		sig: make(chan struct{}, 1), ctx: ctx, cancel: cancel, done: make(chan struct{})}
 	// Reserving, attaching and publishing happen under one lock: a repeat of

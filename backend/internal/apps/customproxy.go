@@ -76,16 +76,16 @@ func NewCustomProxy(cfg CustomConfig) (*CustomProxy, error) {
 		TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 0,
 	}
 	public := "https://" + b.Authority
+	// A custom App is public only: cloudflared, or the Workers relay.
+	route := routeFor("cloudflared", b.Provider)
 	p.rp = &httputil.ReverseProxy{
 		Rewrite: func(r *httputil.ProxyRequest) {
 			origin := *target
 			origin.Path = ""
 			r.SetURL(&origin)
 			r.Out.Host = target.Host
-			for _, h := range []string{"Forwarded", "X-Forwarded-For", "X-Real-Ip", "Cf-Connecting-Ip", "True-Client-Ip"} {
-				r.Out.Header.Del(h)
-			}
-			// The App builds its own links from these; it sees no client address.
+			setClientAddress(route, r.In.Header, r.Out.Header)
+			// The App builds its own links from these.
 			r.Out.Header.Set("X-Forwarded-Host", b.Authority)
 			r.Out.Header.Set("X-Forwarded-Proto", "https")
 		},
