@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-0195
+
+- Apps and DSM opened through Cloudflare or Tailscale now receive the visitor's real address in X-Real-IP, instead of 127.0.0.1
+- Sign-ins made through Connect before this upgrade sign out once; sign in again
+
 ## 0.1.0-0194
 
 - Connect Center now installs on DSM 7.1.1 and later. On systems missing the Login Portal API, enter an app URL manually or choose a detected service
