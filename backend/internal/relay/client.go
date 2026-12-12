@@ -381,6 +381,12 @@ func (st *stream) run(op openMessage) error {
 		headers.Add(h[0], h[1])
 	}
 	strip(headers)
+	// The relay has no verified client address: whatever the public request
+	// carried here is the client's own claim. The local proxy strips these
+	// again; dropping them here keeps the relay path safe on its own.
+	for _, k := range []string{"X-Forwarded-For", "X-Real-Ip", "Cf-Connecting-Ip", "True-Client-Ip"} {
+		headers.Del(k)
+	}
 	dial := func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return ipc.DialUnix(ctx, st.s.cfg.Socket)
 	}

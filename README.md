@@ -97,7 +97,8 @@ tests and mobile assets; and [CLI operations](docs/ctl.md) for automation. Provi
 [NetBird](docs/netbird.md), [Tailscale](docs/tailscale.md),
 [Cloudflare Access](docs/cloudflare-access.md),
 [switch to the local network](docs/lan-switch.md) and
-[private proxy](docs/private-proxy-provider.md).
+[private proxy](docs/private-proxy-provider.md). Apps that need the browser's
+address read [client address for Apps](docs/client-address.md).
 
 ## License
 

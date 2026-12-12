@@ -266,7 +266,8 @@ func (s *LabServer) Start(addr string) (int, error) {
 		io.Copy(io.Discard, r.Body)
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{"served_by": s.Name, "host": r.Host, "path": r.URL.Path,
-			"forwarded": r.Header.Values("Forwarded"), "x_forwarded_host": r.Header.Values("X-Forwarded-Host"), "x_forwarded_proto": r.Header.Values("X-Forwarded-Proto"), "x_forwarded_for": r.Header.Values("X-Forwarded-For"), "marker": r.Header.Get("X-PinProxy-Marker")})
+			"forwarded": r.Header.Values("Forwarded"), "x_forwarded_host": r.Header.Values("X-Forwarded-Host"), "x_forwarded_proto": r.Header.Values("X-Forwarded-Proto"), "x_forwarded_for": r.Header.Values("X-Forwarded-For"),
+			"x_real_ip": r.Header.Values("X-Real-Ip"), "cf_connecting_ip": r.Header.Values("Cf-Connecting-Ip"), "true_client_ip": r.Header.Values("True-Client-Ip"), "marker": r.Header.Get("X-PinProxy-Marker")})
 	})
 	handler := http.Handler(mux)
 	if s.Handler != nil {

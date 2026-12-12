@@ -229,6 +229,10 @@ type customLab struct {
 const customAuthority = "media.example.com"
 
 func newCustomLab(t *testing.T, appSignIn bool, own bool, backend http.HandlerFunc) *customLab {
+	return newCustomLabProvider(t, Workers, appSignIn, own, backend)
+}
+
+func newCustomLabProvider(t *testing.T, provider string, appSignIn bool, own bool, backend http.HandlerFunc) *customLab {
 	l := &customLab{t: t, seen: make(chan *http.Request, 16), state: &customActive{}}
 	l.state.on.Store(true)
 	l.backend = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -243,7 +247,7 @@ func newCustomLab(t *testing.T, appSignIn bool, own bool, backend http.HandlerFu
 	l.app = CustomApp{Name: "Media", URL: l.backend.URL, AppSignIn: appSignIn}
 	port := l.app.Port()
 	guard := TargetGuard{OwnPorts: func() map[int]bool { return map[int]bool{port: own} }}
-	cfg := CustomConfig{Binding: PinBinding{Provider: Workers, Package: "custom.media", Target: TargetApp, Scope: Public, Socket: "a" + strings.Repeat("1", 32), Port: port, Summary: l.app.Digest(), Authority: customAuthority, Mode: ModeCustom},
+	cfg := CustomConfig{Binding: PinBinding{Provider: provider, Package: "custom.media", Target: TargetApp, Scope: Public, Socket: "a" + strings.Repeat("1", 32), Port: port, Summary: l.app.Digest(), Authority: customAuthority, Mode: ModeCustom},
 		App: l.app, State: l.state, Guard: guard}
 	if !appSignIn {
 		cfg.Gate = &Gate{Login: func(_ context.Context, account, password, otp string) (string, string) {

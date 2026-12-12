@@ -29,9 +29,14 @@ func TestPublicDSMCarriesLargeUploads(t *testing.T) {
 					w.Header().Set("Content-Type", "text/html; charset=utf-8")
 					io.WriteString(w, "<!DOCTYPE html><html><head><title>DSM</title></head></html>")
 				case r.URL.Query().Get("api") == "SYNO.Core.Desktop.Timeout":
-					ok := r.Header.Get("Cookie") == "id=sess" && r.Header.Get("X-SYNO-TOKEN") == "tok"
+					// DSM binds a session to the client address, so the check carries it too.
+					ok := r.Header.Get("Cookie") == "id=sess" && r.Header.Get("X-SYNO-TOKEN") == "tok" && r.Header.Get("X-Forwarded-For") == "203.0.113.7"
 					fmt.Fprintf(w, `{"success":%v}`, ok)
 				case r.URL.Query().Get("api") == "SYNO.FileStation.Upload":
+					if r.Header.Get("X-Forwarded-For") != "203.0.113.7" || r.Header.Get("Cf-Connecting-Ip") != "" {
+						http.Error(w, "client address lost", http.StatusForbidden)
+						return
+					}
 					b, _ := io.ReadAll(r.Body)
 					got.Store(&b)
 					fmt.Fprintf(w, `{"success":true,"host":%q,"len":%d}`, r.Host, len(b))
@@ -66,6 +71,7 @@ func TestPublicDSMCarriesLargeUploads(t *testing.T) {
 				req.Header.Set("Cookie", "id=sess")
 				req.Header.Set("X-SYNO-TOKEN", "tok")
 				req.Header.Set("Sec-Fetch-Dest", "document")
+				req.Header.Set("Cf-Connecting-Ip", "203.0.113.7")
 				res, err := r.client.Do(req)
 				if err != nil {
 					t.Fatal(err)
