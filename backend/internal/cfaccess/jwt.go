@@ -14,10 +14,13 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/sync/singleflight"
 )
 
 type keyCache struct {
-	mu              sync.Mutex
+	mu              sync.RWMutex
+	refresh         singleflight.Group
 	issuer          string
 	keys            map[string]*rsa.PublicKey
 	checked         time.Time
@@ -27,24 +30,72 @@ type keyCache struct {
 }
 
 func (k *keyCache) key(ctx context.Context, issuer, kid string) (*rsa.PublicKey, error) {
-	k.mu.Lock()
-	defer k.mu.Unlock()
 	if !validIssuer(issuer) {
 		return nil, failure("access_jwt_invalid")
 	}
-	if k.issuer == issuer && time.Since(k.checked) < 5*time.Minute {
-		if key := k.keys[kid]; key != nil {
-			return key, nil
-		}
-		if time.Since(k.checked) < 30*time.Second {
-			return nil, failure("access_jwt_invalid")
+	k.mu.RLock()
+	keys := k.cachedKeys(issuer, kid)
+	k.mu.RUnlock()
+	if keys == nil {
+		result := k.refresh.DoChan(issuer, func() (any, error) {
+			return k.refreshKeys(ctx, issuer, kid)
+		})
+		select {
+		case <-ctx.Done():
+			return nil, failure("access_jwt_unavailable")
+		case r := <-result:
+			if r.Err != nil {
+				return nil, r.Err
+			}
+			keys = r.Val.(map[string]*rsa.PublicKey)
 		}
 	}
+	if key := keys[kid]; key != nil {
+		return key, nil
+	}
+	return nil, failure("access_jwt_invalid")
+}
+
+// Caller holds mu. Published maps are immutable. A recent set also answers misses.
+func (k *keyCache) cachedKeys(issuer, kid string) map[string]*rsa.PublicKey {
+	age := time.Since(k.checked)
+	if k.issuer == issuer && age < 5*time.Minute && (k.keys[kid] != nil || age < 30*time.Second) {
+		return k.keys
+	}
+	return nil
+}
+
+func (k *keyCache) refreshKeys(ctx context.Context, issuer, kid string) (map[string]*rsa.PublicKey, error) {
+	k.mu.Lock()
+	// Another refresh may have finished between the read and joining the flight.
+	if keys := k.cachedKeys(issuer, kid); keys != nil {
+		k.mu.Unlock()
+		return keys, nil
+	}
 	if k.attemptedIssuer == issuer && time.Since(k.attemptedAt) < 30*time.Second {
+		k.mu.Unlock()
 		return nil, failure("access_jwt_unavailable")
 	}
 	k.attemptedIssuer = issuer
 	k.attemptedAt = time.Now()
+	k.mu.Unlock()
+
+	keys, err := k.fetchKeys(ctx, issuer)
+	if err != nil {
+		return nil, err
+	}
+	k.mu.Lock()
+	// A late response for a previous issuer must not replace the new issuer's set.
+	if k.attemptedIssuer == issuer {
+		k.issuer = issuer
+		k.checked = time.Now()
+		k.keys = keys
+	}
+	k.mu.Unlock()
+	return keys, nil
+}
+
+func (k *keyCache) fetchKeys(ctx context.Context, issuer string) (map[string]*rsa.PublicKey, error) {
 	req, e := http.NewRequestWithContext(ctx, "GET", issuer+"/cdn-cgi/access/certs", nil)
 	if e != nil {
 		return nil, failure("access_jwt_invalid")
@@ -95,13 +146,7 @@ func (k *keyCache) key(ctx context.Context, issuer, kid string) (*rsa.PublicKey,
 		}
 		keys[j.KID] = &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: int(value)}
 	}
-	k.issuer = issuer
-	k.checked = time.Now()
-	k.keys = keys
-	if key := keys[kid]; key != nil {
-		return key, nil
-	}
-	return nil, failure("access_jwt_invalid")
+	return keys, nil
 }
 
 // Verify applies only on Cloudflare-specific origin bindings. Nothing from a
