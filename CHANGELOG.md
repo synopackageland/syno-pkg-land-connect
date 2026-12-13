@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-0196
+
+- Sign-in checks that use cached keys no longer stall while Cloudflare Access refreshes its keys
+
 ## 0.1.0-0195
 
 - Apps and DSM opened through Cloudflare or Tailscale now receive the visitor's real address in X-Real-IP, instead of 127.0.0.1
