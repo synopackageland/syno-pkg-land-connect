@@ -67,7 +67,8 @@ def install(ui_dir, folder=VENDOR):
 
     The copy's PWA manifest opens the fixed address (ui.stable_pages), not the
     hashed folder it is served from, so an icon on a home screen keeps working
-    after an update. The vendored files stay as built.
+    after an update. The copy's page and manifest carry Syno DSM Mobile's name.
+    The vendored files stay as built.
     """
     check(folder)
     target = Path(ui_dir) / SERVED
@@ -82,6 +83,18 @@ def install(ui_dir, folder=VENDOR):
     if source.count(old) != 1:
         raise RuntimeError('Review the upstream LAN-switch endpoint before packaging Mobile')
     bundle.write_text(source.replace(old, "'/webman/3rdparty/SynoPkgConnect/cgi/api.cgi'"))
+    # The page names itself on the home screen and in the tab: iOS labels the
+    # icon with apple-mobile-web-app-title, and the page's Add to Home Screen
+    # card names that App. Upstream it is the Android App's name.
+    page = target / 'index.html'
+    html = page.read_text()
+    for old_tag, new_tag in (('<meta name="apple-mobile-web-app-title" content="Package Land" />',
+                              '<meta name="apple-mobile-web-app-title" content="Syno DSM" />'),
+                             ('<title>Package Land</title>', '<title>Syno DSM Mobile</title>')):
+        if html.count(old_tag) != 1:
+            raise RuntimeError(f'Review the upstream page name before packaging Mobile: {old_tag}')
+        html = html.replace(old_tag, new_tag)
+    page.write_text(html)
     manifest = target / 'manifest.webmanifest'
     data = json.loads(manifest.read_text())
     data.update(id=STABLE_PAGE, name='Syno DSM Mobile', short_name='Syno DSM',

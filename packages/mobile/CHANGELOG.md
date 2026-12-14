@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-0004
+
+- The Add to Home Screen card on `/m` says Syno DSM instead of Package Land, and an icon added on an iPhone is named Syno DSM
+
 ## 0.1.0-0003
 
 - New name: Syno DSM Mobile
