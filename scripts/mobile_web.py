@@ -84,7 +84,7 @@ def install(ui_dir, folder=VENDOR):
     bundle.write_text(source.replace(old, "'/webman/3rdparty/SynoPkgConnect/cgi/api.cgi'"))
     manifest = target / 'manifest.webmanifest'
     data = json.loads(manifest.read_text())
-    data.update(id=STABLE_PAGE, name='Syno Connect Mobile', short_name='Syno Connect Mobile',
+    data.update(id=STABLE_PAGE, name='Syno DSM Mobile', short_name='Syno DSM',
                 start_url=STABLE_PAGE, scope=STABLE_SCOPE)
     manifest.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
 
