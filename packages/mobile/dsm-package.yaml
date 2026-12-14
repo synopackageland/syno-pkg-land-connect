@@ -5,7 +5,7 @@ maintainer: Syno Package Land
 metadata:
   maintainer_url: https://synopkgland.com/
 version: 0.1.0
-build: 1
+build: 2
 os_min_ver: "7.2-64570"
 # Package Center, main-menu and window icon: icon_<size>.png rendered from
 # assets/icon/icon.svg by scripts/icons.py.

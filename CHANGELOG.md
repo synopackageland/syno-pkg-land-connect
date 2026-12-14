@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-0197
+
+- App URLs: every row has a selection box (dimmed where an App cannot be picked), rows line up, and opening an App from the DSM menu no longer leaves a blue outline
+- An uninstalled App now leaves App URLs once Syno Connect Center has removed its address. If that fails, the row shows Needs cleanup with a Clear button. Rows left by earlier versions clear after this upgrade
+
 ## 0.1.0-0196
 
 - Sign-in checks that use cached keys no longer stall while Cloudflare Access refreshes its keys
