@@ -5,7 +5,7 @@ maintainer: Syno Package Land
 metadata:
   maintainer_url: https://synopkgland.com/
 version: 0.1.0
-build: 3
+build: 4
 os_min_ver: "7.2-64570"
 # Package Center, main-menu and window icon: icon_<size>.png rendered from
 # assets/icon/icon.svg by scripts/icons.py.
@@ -24,7 +24,7 @@ ui:
   short_paths: {/m: m}
 
 ui_secret_ignores:
-  - file: "app/m/_expo/static/js/web/index-95d8f1757a133efe0445758202bd4407.js"
+  - file: "app/m/_expo/static/js/web/index-112c5968128778d10fbc1867b341e349.js"
     reason: "Material Icons glyph map entry for the password icon, not a credential"
     match:
       - "password:61506"

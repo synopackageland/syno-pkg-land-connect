@@ -126,6 +126,27 @@ class MobileWebTests(unittest.TestCase):
         stable = (ROOT / 'packages/mobile/dsm-package.yaml').read_text()
         self.assertRegex(stable, r'stable_pages:.*m: m/index.html')
 
+    def test_the_installed_page_carries_the_app_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            mobile_web.install(directory)
+            page = (Path(directory) / 'm/index.html').read_text()
+            self.assertIn('<meta name="apple-mobile-web-app-title" content="Syno DSM" />', page)
+            self.assertIn('<title>Syno DSM Mobile</title>', page)
+            self.assertNotIn('apple-mobile-web-app-title" content="Package Land"', page)
+            mobile_web.check()
+
+    def test_install_refuses_an_unknown_page_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            vendor = Path(directory) / 'vendor'
+            shutil.copytree(mobile_web.VENDOR, vendor)
+            page = vendor / 'index.html'
+            page.write_text(page.read_text().replace('<title>Package Land</title>', '<title>Other</title>'))
+            build = json.loads((vendor / 'build.json').read_text())
+            build['files']['index.html'] = hashlib.sha256(page.read_bytes()).hexdigest()
+            (vendor / 'build.json').write_text(json.dumps(build))
+            with self.assertRaisesRegex(RuntimeError, 'page name'):
+                mobile_web.install(Path(directory) / 'ui', vendor)
+
 
 if __name__ == '__main__':
     unittest.main()
