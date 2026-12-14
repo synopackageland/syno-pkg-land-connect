@@ -39,7 +39,7 @@ onMounted(refresh)
 <template>
  <AppRoot :locale="uiLocale(ctx.locale)" style="height:100%;overflow:auto">
   <main class="mobile-home">
-   <header><h1>Syno Connect Mobile</h1><Button :disabled="loading" @click="refresh">{{translate(ctx.locale,'ux.refresh')}}</Button></header>
+   <header><h1>Syno DSM Mobile</h1><Button :disabled="loading" @click="refresh">{{translate(ctx.locale,'ux.refresh')}}</Button></header>
    <p v-if="error" role="alert">{{error}}</p>
    <PhoneSection v-if="ready" :locale="ctx.locale" :routes="phone.routes.value" :route="phone.route.value" :open="phone.open.value" @pick="phone.pick" @update:open="phone.setOpen" />
   </main>

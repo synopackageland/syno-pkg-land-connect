@@ -1,7 +1,7 @@
 {
   "mobile.installed": "Elimina la vecchia icona e aggiungi di nuovo /m alla schermata Home. Potrebbe essere necessario aggiungere nuovamente i NAS",
-  "mobile.migration": "Installa Syno Connect Mobile per usare /m. Elimina la vecchia icona e aggiungi di nuovo /m alla schermata Home. Potrebbe essere necessario aggiungere nuovamente i NAS",
-  "mobile.requires": "Il link /m richiede Syno Connect Mobile e DSM 7.2 o successivo",
+  "mobile.migration": "Installa Syno DSM Mobile per usare /m. Elimina la vecchia icona e aggiungi di nuovo /m alla schermata Home. Potrebbe essere necessario aggiungere nuovamente i NAS",
+  "mobile.requires": "Il link /m richiede Syno DSM Mobile e DSM 7.2 o successivo",
   "mobile.store": "Apri Centro pacchetti",
   "apps.custom.portal.unavailable": "DSM non offre suggerimenti dal portale di accesso. Inserisci un URL o seleziona un servizio rilevato",
   "error.admin_required": "Siamo spiacenti, a questo account utente non sono stati assegnati privilegi appropriati per eseguire questa azione",

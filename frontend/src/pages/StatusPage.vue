@@ -165,7 +165,7 @@ const download=(provider:string)=>provider==='tailscale'||provider==='netbird'?o
   <Callout v-if="s.app.value?.mobile" tone="info" data-mobile-notice>
    {{t(s.app.value.mobile.installed?'mobile.installed':s.app.value.mobile.supported?'mobile.migration':'mobile.requires')}}
    <template v-if="s.app.value.mobile.supported" #actions>
-    <Link :href="s.app.value.mobile.installed?dsmLaunchURL(windowOrigin,'SynoPkgConnectMobile',{}):packageCenterUrl()" external>{{s.app.value.mobile.installed?'Syno Connect Mobile':t('mobile.store')}}</Link>
+    <Link :href="s.app.value.mobile.installed?dsmLaunchURL(windowOrigin,'SynoPkgConnectMobile',{}):packageCenterUrl()" external>{{s.app.value.mobile.installed?'Syno DSM Mobile':t('mobile.store')}}</Link>
    </template>
   </Callout>
   <div ref="compare"><SettingsSection v-model:open="compareOpen" :title="t('home.compare')" data-choice-notes data-home-compare>

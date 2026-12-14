@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <!-- Syno Connect Mobile: a phone with Connect Center's signal arcs, on Connect
+  <!-- Syno DSM Mobile: a phone with Connect Center's signal arcs, on Connect
        Center's tile in a teal-to-indigo gradient. Source of every package icon:
        scripts/icons.py renders icon_<size>.png beside it. -->
   <defs>

@@ -28,7 +28,7 @@ const connections=lanOnly?[]:q.get('s')==='cf'?cfOnly:quick?[{provider:'cloudfla
  {provider:'netbird',state:'connected',netbirdFQDN:'netbird.example.com',netbirdIP:'192.0.2.22',endpoints:[{url:'http://192.0.2.22:5000/',public:false,localPort:5000},{url:'http://netbird.example.com:5000/',public:false,localPort:5000}],shareUrl:''},
  {provider:'ipv6',state:'disconnected',shareUrl:''},
 ]
-const ctx=createStandaloneContext({displayName:'Syno Connect Mobile',locale:q.get('l')||'en',user:{name:'Administrator',isAdmin:true},
+const ctx=createStandaloneContext({displayName:'Syno DSM Mobile',locale:q.get('l')||'en',user:{name:'Administrator',isAdmin:true},
  async call(method,params){
   if(method==='app.status')return {admin:true,nasName:'DiskStation'}
   if(method==='phone.addnas')return {name:'DiskStation',ports:true,addresses:[{url:'https://192.0.2.20:5001',kind:'lan',sha256:pin}]}
