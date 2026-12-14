@@ -1254,28 +1254,31 @@ func (e *Engine) Check(ctx context.Context) error {
 		}
 	}
 	err = e.Prune(ctx, state)
+	cleaned := false
 	if err == nil {
-		needsSave := false
 		for _, t := range apps.Targets(state) {
-			needsSave = needsSave || t.Scope.Cleanup
+			cleaned = cleaned || t.Scope.Cleanup
 		}
-		if needsSave {
-			err = e.cfg.Store.Update(ctx, func(current *apps.State) error {
-				for pkg, app := range current.Apps {
-					if app.Rev != state.Apps[pkg].Rev {
-						continue
-					}
-					for _, kind := range []string{apps.Private, apps.Public} {
-						if scope := app.Scope(kind); scope != nil && scope.State == apps.Paused && scope.Reason != "worker-delete-failed" {
-							scope.Cleanup = false
-						}
-					}
-					current.Apps[pkg] = app
+	}
+	// A removed App whose cleanup is done leaves the list, also when another
+	// App's cleanup failed this round: that one keeps Cleanup and its row.
+	if cleaned || state.HasRemovedDone() {
+		saveErr := e.cfg.Store.Update(ctx, func(current *apps.State) error {
+			for pkg, app := range current.Apps {
+				if !cleaned || app.Rev != state.Apps[pkg].Rev {
+					continue
 				}
-				current.DropRemovedCustom()
-				return nil
-			})
-		}
+				for _, kind := range []string{apps.Private, apps.Public} {
+					if scope := app.Scope(kind); scope != nil && scope.State == apps.Paused && scope.Reason != "worker-delete-failed" {
+						scope.Cleanup = false
+					}
+				}
+				current.Apps[pkg] = app
+			}
+			current.DropRemoved()
+			return nil
+		})
+		err = errors.Join(err, saveErr)
 	}
 	return errors.Join(checkErr, err)
 }

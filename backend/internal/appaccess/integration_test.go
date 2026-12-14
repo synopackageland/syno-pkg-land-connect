@@ -689,16 +689,24 @@ func TestRemovedOwnDomainAppDNSCleanupRetries(t *testing.T) {
 	}
 	_ = f.owner.Check(ctx)
 	state, _ := f.store.Load()
-	if scope := state.Apps["ExampleApp"].Public; scope.Reason != "removed" || !scope.Cleanup {
+	if scope := state.Apps["ExampleApp"].Public; scope == nil || scope.Reason != "removed" || !scope.Cleanup {
 		t.Fatal("cleanup retry intent lost")
+	}
+	// A failed cleanup keeps the row, marked removed with its cleanup pending.
+	if row := listed(t, f, "ExampleApp"); row == nil || !row.Removed || row.Public == nil || !row.Public.Cleanup {
+		t.Fatal("failed cleanup row", row)
 	}
 	f.public.deleteFail = false
 	if err := f.owner.Check(ctx); err != nil {
 		t.Fatal(err)
 	}
+	// Cleanup done: the uninstalled App leaves the state and the list.
 	state, _ = f.store.Load()
-	if scope := state.Apps["ExampleApp"].Public; scope.Reason != "removed" || scope.Cleanup {
-		t.Fatal("cleanup did not finish")
+	if _, ok := state.Apps["ExampleApp"]; ok {
+		t.Fatal("removed App kept after cleanup", state.Apps["ExampleApp"])
+	}
+	if row := listed(t, f, "ExampleApp"); row != nil {
+		t.Fatal("removed App still listed", row)
 	}
 	before := f.public.deleteCalls
 	if err := f.owner.Check(ctx); err != nil {
@@ -706,5 +714,58 @@ func TestRemovedOwnDomainAppDNSCleanupRetries(t *testing.T) {
 	}
 	if f.public.deleteCalls != before {
 		t.Fatal("DNS deleted twice")
+	}
+}
+
+func listed(t *testing.T, f *fixture, pkg string) *apps.App {
+	t.Helper()
+	list, err := f.api.List(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range list.Apps {
+		if list.Apps[i].Package == pkg {
+			return &list.Apps[i]
+		}
+	}
+	return nil
+}
+
+// A record left by an earlier version (removed, cleanup already done) is
+// dropped by the next check: on upgrade, on the checker and on Refresh.
+func TestStaleRemovedAppRecordIsDroppedByCheck(t *testing.T) {
+	f := newFixture(t, false)
+	ctx := context.Background()
+	approval := inspect(t, f, "ExampleApp", apps.Public)
+	if _, err := f.api.SetPublic(ctx, apps.PublicRequest{Packages: []string{"ExampleApp"}, Enabled: true, Approvals: map[string]apps.Approved{"ExampleApp": approval}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(f.discovery.PackagesDir, "ExampleApp")); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.store.Update(ctx, func(s *apps.State) error {
+		a := s.Apps["ExampleApp"]
+		a.Public.State, a.Public.Reason, a.Public.Cleanup = apps.Paused, "removed", false
+		s.Apps["ExampleApp"] = a
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if row := listed(t, f, "ExampleApp"); row == nil || !row.Removed {
+		t.Fatal("stale row not listed before the check", row)
+	}
+	deletes := f.public.deleteCalls
+	if err := f.owner.Check(ctx); err != nil {
+		t.Fatal(err)
+	}
+	state, _ := f.store.Load()
+	if _, ok := state.Apps["ExampleApp"]; ok || state.Validate() != nil {
+		t.Fatal("stale removed record kept", state.Apps["ExampleApp"], state.Validate())
+	}
+	if row := listed(t, f, "ExampleApp"); row != nil {
+		t.Fatal("stale removed App still listed", row)
+	}
+	if f.public.deleteCalls != deletes {
+		t.Fatal("a finished cleanup ran again")
 	}
 }

@@ -15,7 +15,7 @@ import ConnectionError from './ConnectionError.vue'
 // opens with the free link or the user's own domain only.
 import {failureToast} from '../connect/errorToast'
 import {computed,nextTick,onUnmounted,ref,watch} from 'vue'
-import {Button,Callout,CellText,Checkbox,CopyCutField,DataGrid,Dialog,EmptyState,FormActions,IconButton,LoadingIndicator,Space,Tag,useToast} from '@synopackageland/ui'
+import {Button,Callout,CellStatus,CellText,CopyCutField,DataGrid,Dialog,EmptyState,IconButton,LoadingIndicator,SelectionBar,Space,Tag,useToast} from '@synopackageland/ui'
 import {ChevronRight} from '@lucide/vue'
 import {useConnectState} from '../connect/state'
 import {appsApi,entryChangeTitleKey,listedApps,rowStatus,statusTone,pauseReasons,type AppRow,type AppsView,type PauseReason,type PublicScope,type Scope} from '../connect/appUrls'
@@ -93,9 +93,11 @@ if(!props.way){
  onUnmounted(()=>{s.customAdd.value=undefined})
 }
 
-// One line under the name, only when the App needs something.
+// One line under the name, only when the App needs something. A removed App
+// says why in its status instead, so its row keeps one line.
 const failures=ref<Record<string,PublicScope>>({})
 function rowLine(row:AppRow,used:WayUse[]):string{
+ if(removedRow(row))return ''
  if(failures.value[row.package]&&!row[failures.value[row.package]!])return t(failures.value[row.package]==='relay'?'relay.failed':'public.dnsFailed')
  const entryChange=(['public','relay','private'] as const).map(k=>row[k]?.entryChange).find(c=>c)
  if(entryChange)return t(entryChangeTitleKey(entryChange))
@@ -110,8 +112,9 @@ const chipTone=(w:WayUse)=>w.status==='on'?'neutral':statusTone[w.status]
 const chipLabel=(w:WayUse)=>t('way.chip.'+w.way)+(w.status==='on'?'':' · '+t('status.'+w.status))
 
 // The App dialog. A deep link that names an App (the DSM menu's "Set up this
-// App in Connect") marks its row and, once a way is set up, opens its dialog;
-// nothing is changed without a click.
+// App in Connect") scrolls to its row, marks it (data-launch-focus, no
+// outline: the cell is not a control) and, once a way is set up, opens its
+// dialog; nothing is changed without a click.
 const repairScope=ref<Scope>()
 const dialogPackage=ref(''),dialogOpen=ref(false)
 const dialogRow=computed(()=>apps.value.find(a=>a.package===dialogPackage.value))
@@ -134,8 +137,11 @@ const selected=ref<string[]>([])
 const selectable=(row:AppRow,scope:PublicScope)=>!row.dsm&&rowStatus(row,scope)==='off'&&!row.public&&!row.relay&&(scope==='relay'?ready.value.relay:ready.value.public)
 const batchScopes=computed(()=>props.way?[]:(['relay','public'] as const).filter(scope=>scope==='relay'?ready.value.relay:ready.value.public))
 const pickable=(row:AppRow)=>batchScopes.value.some(scope=>selectable(row,scope))
+// The grid's own pick boxes: every row has one while a listed App can be
+// picked; a row that cannot be made public with others has it disabled and says why.
+const picking=computed(()=>batchScopes.value.length>0&&shown.value.some(pickable))
+const pickReason=(row:Record<string,unknown>)=>pickable(appOf(row))?undefined:t('pick.only')
 const batchRows=(scope:PublicScope)=>apps.value.filter(r=>selected.value.includes(r.package)&&selectable(r,scope))
-function pick(row:AppRow,on:boolean){selected.value=on?[...selected.value,row.package]:selected.value.filter(p=>p!==row.package)}
 const batch=useApprovalFlow(s)
 const batchOpen=ref(false),batchBusy=ref(false)
 async function prepareBatch(scope:PublicScope){
@@ -161,22 +167,35 @@ async function approveBatch(){
  await load()
 }
 
+// An uninstalled App stays listed only while Connect still removes what it
+// set up for it (a failed provider cleanup retries on its own): the row says
+// so in its status and offers Clear, which forgets it now.
+const removedRow=(row:AppRow)=>rowSummary(row,ways(row))==='removed'
+const cleanupPending=(row:AppRow)=>(['public','relay','private'] as const).some(k=>row[k]?.cleanup)
+const clearingRow=ref('')
+async function clearRemoved(row:AppRow){
+ if(clearingRow.value)return
+ clearingRow.value=row.package
+ try{await s.ctx.call(appsApi.clear,{package:row.package});if(!disposed)toast.success(t('cleared'))}
+ catch(e){if(!disposed)failureToast(toast,s,t('failed'),e)}
+ finally{clearingRow.value='';await load()}
+}
+
 // The address is the widest column and takes the room left; "Opens with" is
 // as wide as the longest row of chips, estimated from their text (CJK glyphs
 // are wider), up to 280px so the address stays the widest; a longer row wraps
-// its chips. The user drags any header edge, remembered per list; the pick
-// box and the open arrow stay narrow and fixed.
+// its chips. The user drags any header edge, remembered per list; the open
+// arrow stays narrow and fixed.
 const textWidth=(text:string)=>[...text].reduce((w,c)=>w+(c.charCodeAt(0)>0x2e7f?12:6.5),0)
 const chipsWidth=computed(()=>Math.max(0,...shown.value.map(row=>{
+ // A removed row's status: its dot, gap and text.
+ if(removedRow(row))return textWidth(t(cleanupPending(row)?'status.cleanup':'status.removed'))+32
  const labels=ways(row).map(chipLabel)
  if(!labels.length)labels.push(t('status.'+rowSummary(row,ways(row))))
  return labels.reduce((w,label)=>w+textWidth(label)+18,0)+8*(labels.length-1)
 })))
 const withWidth=computed(()=>Math.round(Math.min(280,Math.max(120,chipsWidth.value+24,textWidth(t('page.opensWith'))+24))))
-// The pick box column shows only when a listed row can be picked, so the
-// header never starts with an empty column.
 const columns=computed(()=>[
- ...(shown.value.some(pickable)?[{key:'pick',label:'',width:40,resizable:false,hideable:false}]:[]),
  {key:'app',label:t('col.app'),width:200,minWidth:140,wrap:true},
  {key:'with',label:t('page.opensWith'),width:withWidth.value,minWidth:100,wrap:true},
  {key:'address',label:t('row.address'),minWidth:220},
@@ -224,8 +243,7 @@ function fixAttention(){if(attention.value==='relay')openFreeLink(s);else s.go('
    </Space>
 
    <template v-else-if="view">
-    <DataGrid :columns="columns" :rows="tableRows" row-key="package" :state-key="`apps-${way??'all'}`" :footer="false" :page-size="1000" data-apps-table>
-     <template #cell-pick="{row}"><Checkbox v-if="pickable(appOf(row))" :model-value="selected.includes(appOf(row).package)" :aria-label="`${t('public.pick')}: ${appOf(row).name}`" :data-app-pick="appOf(row).package" @update:model-value="pick(appOf(row),!!$event)" /></template>
+    <DataGrid v-model:selected-keys="selected" :columns="columns" :rows="tableRows" row-key="package" :state-key="`apps-${way??'all'}`" :footer="false" :page-size="1000" :selectable="picking" :row-selectable="row=>pickable(appOf(row))" :row-select-disabled-reason="pickReason" data-apps-table>
      <template #cell-app="{row}">
       <Space align-items="center" spacing="compact" :data-app-row="appOf(row).package" :data-status="rowSummary(appOf(row),ways(appOf(row)))" :data-launch-focus="launchFocus===appOf(row).package||undefined">
        <AppIcon :src="appOf(row).icon" :dsm="appOf(row).dsm" />
@@ -238,17 +256,18 @@ function fixAttention(){if(attention.value==='relay')openFreeLink(s);else s.go('
       <AppEntryChange v-for="scope in (['public','relay','private'] as const).filter(k=>appOf(row)[k]?.entryChange)" :key="scope" :locale="s.ctx.locale" :change="appOf(row)[scope]!.entryChange!" @update="openApp(appOf(row),scope)" />
      </template>
      <template #cell-with="{row}">
-      <Space spacing="compact" wrap data-app-ways>
+      <CellStatus v-if="removedRow(appOf(row))" :label="t(cleanupPending(appOf(row))?'status.cleanup':'status.removed')" :tone="cleanupPending(appOf(row))?statusTone.cleanup:statusTone.removed" :description="t(cleanupPending(appOf(row))?'line.removedCleanup':'line.removed')" data-app-status data-app-removed :data-cleanup="cleanupPending(appOf(row))||undefined" />
+      <Space v-else spacing="compact" wrap data-app-ways>
        <Tag v-for="w in ways(appOf(row))" :key="w.way" :label="chipLabel(w)" :appearance="chipTone(w)" tooltip :data-app-way="w.way" :data-way-status="w.status" />
        <Tag v-if="!ways(appOf(row)).length" :label="t('status.'+rowSummary(appOf(row),ways(appOf(row))))" :appearance="statusTone[rowSummary(appOf(row),ways(appOf(row)))]" data-app-status />
       </Space>
      </template>
-     <template #cell-address="{row}"><CopyCutField v-if="address(appOf(row))" :model-value="address(appOf(row))!" :copy-label="t('copy')" :aria-label="`${t('row.address')}: ${appOf(row).name}`" data-app-url /></template>
+     <template #cell-address="{row}"><Button v-if="removedRow(appOf(row))" size="sm" :loading="clearingRow===appOf(row).package" :disabled="!!clearingRow" :data-app-clear="appOf(row).package" @click="clearRemoved(appOf(row))">{{t('clear')}}</Button><CopyCutField v-else-if="address(appOf(row))" :model-value="address(appOf(row))!" :copy-label="t('copy')" :aria-label="`${t('row.address')}: ${appOf(row).name}`" data-app-url /></template>
      <template #cell-open="{row}"><IconButton variant="ghost" :label="`${t('page.open')}: ${appOf(row).name}`" :data-app-open="appOf(row).package" @click="openApp(appOf(row))"><ChevronRight /></IconButton></template>
     </DataGrid>
-    <FormActions v-if="selected.length" data-apps-batch>
+    <SelectionBar v-if="selected.length" :count="selected.length" clearable data-apps-batch @clear="selected=[]">
      <Button v-for="scope in batchScopes" :key="scope" :variant="batchScopes.length===1?'primary':'secondary'" :disabled="!batchRows(scope).length||batchBusy" :loading="batchBusy" :data-apps-batch-create="scope" @click="prepareBatch(scope)">{{t('page.makePublic.'+scope)}}</Button>
-    </FormActions>
+    </SelectionBar>
    </template>
 
    <Callout v-if="attention" tone="warning" :title="t(attention==='relay'?'relay.invalid':'cf.invalid')" :data-apps-attention="attention"><template #actions><Button data-apps-attention-open @click="fixAttention">{{t('public.open')}}</Button></template></Callout>
@@ -262,6 +281,3 @@ function fixAttention(){if(attention.value==='relay')openFreeLink(s);else s.go('
   </Dialog>
  </Space>
 </template>
-<style scoped>
-[data-launch-focus]{outline:2px solid var(--ui-focus-ring,var(--ui-primary));outline-offset:4px;border-radius:4px}
-</style>

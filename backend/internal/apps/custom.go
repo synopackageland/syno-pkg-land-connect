@@ -374,7 +374,7 @@ func (s *State) EditCustom(r CustomRequest) (restart *Scope, err error) {
 
 // RemoveCustom deletes the definition. An approved scope stays only as
 // removal intent, so cleanup deletes its Worker or DNS record, even after a
-// restart; DropRemovedCustom forgets it once that is done.
+// restart; DropRemoved forgets it once that is done.
 func (s *State) RemoveCustom(id string) (*Scope, error) {
 	def, ok := s.Custom[id]
 	if !ok {
@@ -407,16 +407,57 @@ func (s *State) RemoveCustom(id string) (*Scope, error) {
 	return &old, nil
 }
 
-// DropRemovedCustom forgets removed custom Apps whose cloud cleanup is done.
-func (s *State) DropRemovedCustom() {
+// DropRemoved forgets what is left of removed Apps once their cleanup is done:
+// a custom App the administrator deleted, and a package App's scope paused as
+// removed (the runtime's confirmed uninstall) whose provider cleanup finished.
+// A scope still marked Cleanup stays, so the list keeps showing it until the
+// retry or a Clear succeeds. A reinstalled App starts off and needs fresh
+// approval, as before.
+func (s *State) DropRemoved() {
 	for id, app := range s.Apps {
-		if _, ok := s.Custom[id]; ok || !IsCustom(id) {
+		if IsCustom(id) {
+			if _, ok := s.Custom[id]; ok {
+				continue
+			}
+			if app.Public == nil || removedDone(app.Public) {
+				delete(s.Apps, id)
+			}
 			continue
 		}
-		if app.Public == nil || app.Public.State == Paused && app.Public.Reason == "removed" && !app.Public.Cleanup {
+		changed := false
+		for _, kind := range []string{Public, Private} {
+			if removedDone(app.Scope(kind)) {
+				app.SetScope(kind, nil)
+				changed = true
+			}
+		}
+		if !changed {
+			continue
+		}
+		if app.Public == nil && app.Private == nil {
 			delete(s.Apps, id)
+		} else if rev, err := s.Revision(); err == nil {
+			app.Rev = rev
+			s.Apps[id] = app
 		}
 	}
+}
+
+// HasRemovedDone reports a removed scope DropRemoved would forget.
+func (s State) HasRemovedDone() bool {
+	for id, app := range s.Apps {
+		if _, ok := s.Custom[id]; ok {
+			continue
+		}
+		if IsCustom(id) && app.Public == nil || removedDone(app.Public) || removedDone(app.Private) {
+			return true
+		}
+	}
+	return false
+}
+
+func removedDone(scope *Scope) bool {
+	return scope != nil && scope.State == Paused && scope.Reason == "removed" && !scope.Cleanup
 }
 
 // CustomActive is a running custom proxy's per-request check: the scope is

@@ -6,7 +6,7 @@ import {mount} from '../src/main'
 import {translate} from '../src/i18n'
 import {fingerprint,type AppRow,type AppsView,type Inspection} from '../src/connect/appUrls'
 import {mainUrl,nothingSetUp,planChange,rowSummary,waysOf,waysReady} from '../src/connect/appWays'
-import {settle} from './support'
+import {settle,pickBox,pickable} from './support'
 
 const a=(key:string)=>translate('en','apps.'+key)
 // The approval's notes are one FormNote list, one item each.
@@ -104,13 +104,18 @@ test('each App is one row: icon, chips for its ways, one address and its status'
  expect(chips('SynoPkgRoute')[0]).toBe(`${a('way.chip.private')} · ${a('status.paused')}`)
  expect(chips('SynoPkgDomain')[0]).toBe(a('way.chip.public'))
  expect(row(f.root,'SynoPkgOn').querySelector<HTMLInputElement>('[data-app-url] input, input[data-app-url]')?.value).toBe('https://on.example.workers.dev/')
- const lines:Record<string,[string,string]>={SynoPkgOn:['on',''],SynoPkgWait:['waiting',a('line.waiting')],SynoPkgRoute:['paused',a('reason.route_mismatch')],SynoPkgClean:['cleanup',a('line.cleanup')],SynoPkgGone:['removed',a('line.removed')]}
+ const lines:Record<string,[string,string]>={SynoPkgOn:['on',''],SynoPkgWait:['waiting',a('line.waiting')],SynoPkgRoute:['paused',a('reason.route_mismatch')],SynoPkgClean:['cleanup',a('line.cleanup')],SynoPkgGone:['removed','']}
  for(const [pkg,[status,line]] of Object.entries(lines)){
   expect(row(f.root,pkg).querySelector<HTMLElement>('[data-status]')!.dataset.status,pkg).toBe(status)
   if(line)expect(row(f.root,pkg).textContent,pkg).toContain(line)
  }
- expect(row(f.root,'SynoPkgGone').querySelector('[data-app-status]')).toBeNull()
- expect(row(f.root,'SynoPkgGone').querySelector('[data-way-status="removed"]')).toBeTruthy()
+ // An uninstalled App says so in one status (the kit's dot and label), with
+ // why in its tooltip, and offers Clear in place of an address; its row keeps one line.
+ const gone=row(f.root,'SynoPkgGone')
+ expect(gone.querySelector('[data-app-removed]')?.textContent).toContain(a('status.removed'))
+ expect(gone.querySelector('[data-app-way]')).toBeNull()
+ expect(gone.textContent).not.toContain(a('line.removed'))
+ expect(gone.querySelector('[data-app-clear="SynoPkgGone"]')?.textContent?.trim()).toBe(a('clear'))
  // Cloudflare's chip and the DSM review live on their own pages and the Overview.
  expect(page(f.root).querySelector('[data-dsm-review]')).toBeNull()
  f.done()
@@ -267,9 +272,11 @@ test('several Apps are made public together in one approval; a failed one says s
  const f=fixture(base(),{'apps.inspect':p=>inspection(String(p.package)),'apps.setrelay':()=>({results:[{package:'SynoPkgOff',ok:false,code:'workers_failed'},{package:'SynoPkgRoute',ok:true}]})});await settle();await open(f.root)
  expect(page(f.root).querySelector('[data-apps-batch]')).toBeNull()
  // Only an App with no public way can be picked.
- expect(row(f.root,'SynoPkgOn').querySelector('[data-app-pick]')).toBeNull()
- expect(row(f.root,'SynoPkgDomain').querySelector('[data-app-pick]')).toBeNull()
- for(const pkg of ['SynoPkgOff','SynoPkgRoute'])await click(row(f.root,pkg).querySelector<HTMLElement>('[data-app-pick] button, [data-app-pick]'))
+ // Every row has a box; one that cannot be picked is disabled.
+ expect(pickBox(row(f.root,'SynoPkgOn'))).toBeTruthy()
+ expect(pickable(row(f.root,'SynoPkgOn'))).toBe(false)
+ expect(pickable(row(f.root,'SynoPkgDomain'))).toBe(false)
+ for(const pkg of ['SynoPkgOff','SynoPkgRoute'])await click(pickBox(row(f.root,pkg)))
  await click(page(f.root).querySelector<HTMLElement>('[data-apps-batch-create="relay"]'))
  const d=approval()!
  expect(d.dataset.scope).toBe('relay')
@@ -381,7 +388,7 @@ for(const scope of ['relay','public'] as const)test(`DSM is an ordinary row and 
  const r=row(f.root,'dsm');expect(r.querySelector('[data-app-icon="dsm"]')).toBeTruthy()
  expect(r.querySelector('[data-app-url]')?.textContent||r.querySelector('[data-app-url]')?.outerHTML).toContain(host)
  expect(r.querySelectorAll('[data-app-way]')).toHaveLength(1)
- expect(r.querySelector('[data-app-pick]')).toBeNull()
+ expect(pickable(r)).toBe(false)
  const d=await openApp(f.root,'dsm')
  expect(d.querySelector('[data-dialog-dsm]')).toBeTruthy()
  expect(d.querySelector('[data-dialog-choice]')).toBeNull()
@@ -421,15 +428,34 @@ test('a changed package entry offers the actual old and new entry and resumes no
  f.done()
 })
 
-test('the pick box column shows only when a listed row can be picked',async()=>{
- const header=(root:HTMLElement)=>page(root).querySelector('[data-apps-table] th[data-column="pick"]')
+test('every row has a pick box while one App can be picked, else there is no pick column',async()=>{
+ const boxes=(root:HTMLElement)=>[...page(root).querySelectorAll<HTMLElement>('[data-apps-table] tbody tr')].filter(r=>r.querySelector('[data-app-row]'))
  const some=fixture();await settle();await open(some.root)
- expect(header(some.root)).toBeTruthy()
+ const rows=boxes(some.root)
+ expect(rows.length).toBeGreaterThan(1)
+ expect(rows.every(r=>pickBox(r))).toBe(true)
+ expect(pickable(row(some.root,'SynoPkgOff'))).toBe(true)
+ expect(pickable(row(some.root,'SynoPkgGone'))).toBe(false)
+ // A disabled box says why.
+ expect(row(some.root,'SynoPkgGone').querySelector('[data-ui-grid-select-reason]')?.getAttribute('aria-label')).toBe(a('pick.only'))
  some.done()
- // An uninstalled App and an App already public: nothing to pick, no empty first column.
+ // An uninstalled App and an App already public: nothing to pick, no pick column.
  const none=fixture(()=>({...base(),apps:base().apps.filter(r=>['SynoPkgGone','SynoPkgDomain'].includes(r.package))}));await settle();await open(none.root)
  expect(page(none.root).querySelector('[data-app-row="SynoPkgGone"]')).toBeTruthy()
- expect(header(none.root)).toBeNull()
- expect(page(none.root).querySelector('[data-apps-table] th[data-column]')?.getAttribute('data-column')).toBe('app')
+ expect(page(none.root).querySelector('[data-apps-table] [role="checkbox"]')).toBeNull()
  none.done()
+})
+
+test('an uninstalled App whose cleanup is pending says so and is cleared in one click',async()=>{
+ const view=base();const gone=view.apps.find(r=>r.package==='SynoPkgGone')!
+ gone.private={...gone.private!,cleanup:true}
+ let cleared=false
+ const f=fixture(()=>cleared?{...base(),apps:base().apps.filter(r=>r.package!=='SynoPkgGone')}:structuredClone(view),{'apps.clear':()=>{cleared=true;return {}}});await settle();await open(f.root)
+ const status=row(f.root,'SynoPkgGone').querySelector<HTMLElement>('[data-app-removed]')!
+ expect(status.dataset.cleanup).toBe('true')
+ expect(status.textContent).toContain(a('status.cleanup'))
+ await click(row(f.root,'SynoPkgGone').querySelector<HTMLElement>('[data-app-clear="SynoPkgGone"]'))
+ expect(f.call).toHaveBeenCalledWith('apps.clear',{package:'SynoPkgGone'})
+ expect(page(f.root).querySelector('[data-app-row="SynoPkgGone"]')).toBeNull()
+ f.done()
 })
