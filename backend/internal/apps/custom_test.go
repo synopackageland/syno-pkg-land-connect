@@ -184,12 +184,12 @@ func TestCustomStateAddEditRemoveKeepsTheStoreValid(t *testing.T) {
 	if _, ok := s.Custom[id]; ok || sc == nil || sc.State != Paused || sc.Reason != "removed" || !sc.Cleanup || s.Validate() != nil {
 		t.Fatal("removal must keep cleanup intent", sc, s.Validate())
 	}
-	s.DropRemovedCustom()
+	s.DropRemoved()
 	if _, ok := s.Apps[id]; !ok {
 		t.Fatal("dropped before cleanup")
 	}
 	sc.Cleanup = false
-	s.DropRemovedCustom()
+	s.DropRemoved()
 	if _, ok := s.Apps[id]; ok || s.Validate() != nil {
 		t.Fatal("removed App kept after cleanup")
 	}
@@ -579,5 +579,36 @@ func TestCustomStartPathNavigationKeepsDSMAssetsAndAPIs(t *testing.T) {
 	other.URL = upstream.URL + "/drive/"
 	if app.Digest() == other.Digest() {
 		t.Fatal("start path was not bound into approval")
+	}
+}
+
+// A package App's scope paused as removed leaves the state once its cleanup is
+// done; a pending cleanup and other Apps' scopes stay.
+func TestDropRemovedForgetsCleanedPackageScopes(t *testing.T) {
+	removed := func(cleanup bool) *Scope { return &Scope{State: Paused, Reason: "removed", Cleanup: cleanup} }
+	s := State{NextRev: 10, Apps: map[string]AppState{
+		"SynoPkgGone":    {Rev: 1, Public: removed(false), Private: removed(false)},
+		"SynoPkgPending": {Rev: 2, Public: removed(true)},
+		"SynoPkgHalf":    {Rev: 3, Public: removed(false), Private: removed(true)},
+		"SynoPkgPaused":  {Rev: 4, Private: &Scope{State: Paused, Reason: "route_mismatch"}},
+	}}
+	if !s.HasRemovedDone() {
+		t.Fatal("cleaned removed scopes not reported")
+	}
+	s.DropRemoved()
+	if _, ok := s.Apps["SynoPkgGone"]; ok {
+		t.Fatal("cleaned removed App kept")
+	}
+	if a := s.Apps["SynoPkgPending"]; a.Public == nil || !a.Public.Cleanup {
+		t.Fatal("pending cleanup dropped")
+	}
+	if a := s.Apps["SynoPkgHalf"]; a.Public != nil || a.Private == nil || a.Rev == 3 {
+		t.Fatal("half-cleaned App", a)
+	}
+	if a := s.Apps["SynoPkgPaused"]; a.Private == nil {
+		t.Fatal("a paused scope that is not removed was dropped")
+	}
+	if s.HasRemovedDone() {
+		t.Fatal("still reports removed scopes")
 	}
 }

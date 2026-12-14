@@ -24,3 +24,7 @@ export function byLabel(scope: ParentNode, text: string): HTMLElement {
   if (!first) throw new Error(`No control labelled: ${text}`)
   return first
 }
+
+// A DataGrid row's own pick box (the grid's select column).
+export const pickBox = (row: HTMLElement): HTMLElement | null => row.querySelector<HTMLElement>('[role="checkbox"]')
+export const pickable = (row: HTMLElement): boolean => {const box = pickBox(row); return !!box && !box.hasAttribute('disabled') && box.getAttribute('data-disabled') === null}

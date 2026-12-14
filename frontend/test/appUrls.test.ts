@@ -4,7 +4,7 @@ import {createStandaloneContext} from '@synopackageland/sdk'
 import {mount} from '../src/main'
 import {translate} from '../src/i18n'
 import {fingerprint,pauseReasons,protectionLines,rowStatus,type AppRow,type AppsView,type Inspection} from '../src/connect/appUrls'
-import {settle} from './support'
+import {settle,pickBox} from './support'
 
 const a=(key:string)=>translate('en','apps.'+key)
 const dsmPin={mode:'W' as const,names:['nas.example.com'],issuer:'Example CA',notAfter:'2027-01-31T00:00:00Z'}
@@ -302,7 +302,7 @@ test('public hostname is prefilled, editable and bound to a fresh approval with 
   'apps.setpublic':()=>{throw {code:'cloudflare_name_taken',details:{reason:'other',conflictName:chosen,suggestedName:'my-app-2.example.com',dnsUrl:'https://dash.cloudflare.com/account/example.com/dns/records'}}},
  },[serving])
  await settle();await open(f.root)
- row(f.root,'SynoPkgOff').querySelector<HTMLElement>('[data-app-pick] button, [data-app-pick]')!.click();await settle()
+ pickBox(row(f.root,'SynoPkgOff'))!.click();await settle()
  page(f.root).querySelector<HTMLElement>('[data-apps-batch-create="public"]')!.click();await settle()
  let input=dialog()!.querySelector<HTMLInputElement>('[data-approve-hostname="SynoPkgOff"] input')!
  expect(input.value).toBe(original.split('.')[0])
@@ -325,7 +325,7 @@ test('the first workers.dev DSM hostname can be edited with the App hostname',as
  const view=base();view.relay={connected:true,subdomain:'example'}
  const f=fixture(view,{'apps.inspect':p=>inspection(String(p.package),{hostname:'my-app.example.workers.dev',token:'reviewed',dsm:{hostname:String(p.dsmHostname||'nas-a1b2c3d4.example.workers.dev'),port:5001,pin:dsmPin}}),'apps.setrelay':()=>({results:[{package:'SynoPkgOff',ok:true}]})})
  await settle();await open(f.root)
- row(f.root,'SynoPkgOff').querySelector<HTMLElement>('[data-app-pick] button, [data-app-pick]')!.click();await settle()
+ pickBox(row(f.root,'SynoPkgOff'))!.click();await settle()
  page(f.root).querySelector<HTMLElement>('[data-apps-batch-create="relay"]')!.click();await settle()
  const input=dialog()!.querySelector<HTMLInputElement>('[data-approve-hostname=""] input')!
  expect(input.value).toBe('nas-a1b2c3d4')

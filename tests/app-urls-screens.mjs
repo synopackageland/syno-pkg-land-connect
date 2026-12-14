@@ -42,6 +42,9 @@ const views={
  custom:{apps:[...apps.slice(0,1),...apps.slice(3,4),...custom],private:{available:true,host:'nas.tailnet.ts.net'},public:{available:true,connected:true,zone:'example.com'}},
  empty:{apps:[],private:{available:true},public:{available:true,connected:true,zone:'example.com'}},
  // An App uninstalled while on its own domain (its INFO is gone), next to DSM; nothing to pick.
+ // The owner's list: an App that is off (pickable), an App uninstalled while on
+ // its own domain whose DNS cleanup has not finished, and DSM on its own domain; opened from the off App's DSM menu.
+ mixed:{apps:[{package:'SynoPkgMagpie',name:'Magpie',port:28700,publicCapable:true,protection:{}},{package:'SynoPkgNavidrome',name:'Navidrome',port:28533,removed:true,protection:{},public:{state:'paused',reason:'removed',cleanup:true,url:'https://music.example.com'}},{package:'dsm',dsm:true,name:'DSM',port:5001,publicCapable:true,protection:{upstreamAccess:'public'},public:{state:'active',url:'https://nas.example.com'}}],private:{available:true,host:'nas.tailnet.ts.net'},public:{available:true,connected:true,zone:'example.com'}},
  removed:{apps:[{package:'SynoPkgNavidrome',name:'Navidrome',port:28533,removed:true,protection:{},public:{state:'active',url:'https://music.example.com'}},{package:'dsm',dsm:true,name:'DSM',port:5001,publicCapable:true,protection:{upstreamAccess:'public'},public:{state:'active',url:'https://nas.example.com'}}],private:{available:true,host:'nas.tailnet.ts.net'},public:{available:true,connected:true,zone:'example.com'}},
 }
 const view=views[q.get('v')||'all']
@@ -85,6 +88,8 @@ const ctx=createStandaloneContext({locale:q.get('l')||'en',user:{name:'fixture-a
   return {provider:'fake',state:'disconnected',simulation:true,shareUrl:''}
  }})
 ctx.files={token:()=>'fixture-token'}
+// launch: the DSM menu's link to an App's row (/apps/<package>).
+if(q.get('launch'))ctx.launchParams={route:'/apps/'+q.get('launch')}
 // w=1: inside a DSM window rather than a full page.
 if(q.get('w')==='1')ctx.fullPage=false
 mount(document.querySelector('#app'),ctx)
@@ -104,9 +109,9 @@ const shots=[
  {name:'04-app-dialog',q:'s=all',act:p=>open(p,'SynoPkgHomeAssistant'),dialog:true},
  {name:'05-private-approval-W-with-DSM',q:'s=private',act:async p=>{await open(p,'SynoPkgConvertX');await p.locator('button[role="switch"][data-dialog-switch], [data-dialog-switch] button[role="switch"]').first().click();await p.locator('[data-dialog-save]').click();await p.locator('[data-apps-approval]').waitFor()},dialog:true},
  {name:'06-reenable-approval-S-fingerprint',q:'s=reenable',act:async p=>{await open(p,'SynoPkgVaultwarden');await p.locator('[data-dialog-reenable="private"]').click();await p.locator('[data-apps-approval]').waitFor()},dialog:true},
- {name:'07-public-approval-multi',q:'s=public',act:async p=>{for(const k of ['SynoPkgNavidrome','SynoPkgConvertX'])await p.locator(`[data-app-pick="${k}"]`).click();await p.locator('[data-apps-batch-create="public"]').click();await p.locator('[data-apps-approval]').waitFor()},dialog:true},
+ {name:'07-public-approval-multi',q:'s=public',act:async p=>{for(const k of ['SynoPkgNavidrome','SynoPkgConvertX'])await rowOf(p,"data-app-row",k).locator(`[role="checkbox"]`).click();await p.locator('[data-apps-batch-create="public"]').click();await p.locator('[data-apps-approval]').waitFor()},dialog:true},
 // The approval's notes, Cloudflare's upload limit among them.
- {name:'07b-public-approval-notes',q:'s=public',act:async p=>{for(const k of ['SynoPkgNavidrome','SynoPkgConvertX'])await p.locator(`[data-app-pick="${k}"]`).click();await p.locator('[data-apps-batch-create="public"]').click();await p.locator('[data-apps-approval]').waitFor();await p.locator('[data-approve-notes]').scrollIntoViewIfNeeded()},dialog:true},
+ {name:'07b-public-approval-notes',q:'s=public',act:async p=>{for(const k of ['SynoPkgNavidrome','SynoPkgConvertX'])await rowOf(p,"data-app-row",k).locator(`[role="checkbox"]`).click();await p.locator('[data-apps-batch-create="public"]').click();await p.locator('[data-apps-approval]').waitFor();await p.locator('[data-approve-notes]').scrollIntoViewIfNeeded()},dialog:true},
  {name:'08-turn-off-public-confirm',q:'s=all',act:async p=>{await open(p,'SynoPkgHomeAssistant');await p.locator('[data-dialog-choice] label',{hasText:'Off'}).locator('[role="radio"]').click();await p.locator('[data-dialog-save]').click();await p.locator('[data-off-confirm]').waitFor()},dialog:true},
  {name:'10-unavailable-https-off-cf-invalid',q:'s=all&v=unavailable&nb=0'},
  {name:'11-nothing-set-up',q:'s=all&v=nodomain&nb=0'},
@@ -123,6 +128,8 @@ const shots=[
   {name:`24-custom-add-gate-off-960x600-${scheme}`,q:'s=all&v=custom&nb=0',viewport:{width:960,height:600},scheme,act:async p=>{await addCustom(p);await p.locator('[data-custom-gate-switch] [role="switch"], [data-custom-gate-switch][role="switch"]').first().click();await p.locator('[data-custom-risk]').waitFor()},dialog:true},
  ]),
  ...['en','de'].map(l=>({name:`25-custom-pick-dsm-services-${l}`,q:`s=all&v=custom&nb=0&l=${l}`,viewport:{width:960,height:640},act:pickList,dialog:true})),
+ // Opened from Magpie's DSM menu, its dialog closed again: one pickable row, a removed one and DSM.
+ ...['en','zh-TW'].map(l=>({name:`27-mixed-after-launch-${l}`,q:`s=all&v=mixed&nb=0&w=1&l=${l}&launch=SynoPkgMagpie`,launched:true,act:async p=>{await p.locator('[data-app-dialog]').waitFor();await p.locator('[data-app-dialog] [data-dialog-close]').first().click();await p.locator('[data-app-dialog]').waitFor({state:'hidden'})}})),
  ...['en','zh-TW'].map(l=>({name:`26-removed-and-dsm-window-${l}`,q:`s=all&v=removed&nb=0&w=1&l=${l}`})),
  {name:'21-dsm-only-approval-W-zh-TW',q:'s=all&cf=review&dpin=W&l=zh-TW',nav:null,act:async p=>{await p.locator('[data-page="status"] [data-dsm-review-open]').click();await p.locator('[data-apps-approval]').waitFor()},dialog:true},
 ]
@@ -149,7 +156,8 @@ try{
   await page.locator('[data-nav-item]').first().waitFor()
   // nav: the page to open; null stays on the Overview.
   const nav=shot.nav===undefined?/App/:shot.nav
-  if(nav)await page.locator('[data-nav-item]',{hasText:nav}).first().click()
+  // launched: the DSM menu link already opened Apps and the row's dialog.
+  if(nav&&!shot.launched)await page.locator('[data-nav-item]',{hasText:nav}).first().click()
   if(shot.nav===undefined){if(!shot.q.includes('loading'))await page.locator('[data-app-row], [data-apps-empty], [data-apps-none]').first().waitFor()}
   else await page.locator('[data-dsm-review]:visible').first().waitFor()
   if(shot.viewport)await page.setViewportSize(shot.viewport)

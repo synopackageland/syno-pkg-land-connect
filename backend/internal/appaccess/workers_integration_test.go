@@ -352,21 +352,27 @@ func TestRemovedWorkerCleanupRetriesAcrossRestartAndNeverDuringUpgrade(t *testin
 			_ = f.owner.Check(ctx)
 			state, _ = f.store.Load()
 			scope := state.Apps["ExampleApp"].Public
-			if scope.State != apps.Paused || scope.Reason != "removed" || scope.Cleanup != retry {
-				t.Fatal("removed row or retry intent lost")
-			}
 			list, err := f.api.List(ctx)
 			if err != nil {
 				t.Fatal(err)
 			}
-			removed := false
-			for _, app := range list.Apps {
-				if app.Package == "ExampleApp" {
-					removed = app.Removed
+			var row *apps.App
+			for i := range list.Apps {
+				if list.Apps[i].Package == "ExampleApp" {
+					row = &list.Apps[i]
 				}
 			}
-			if !removed {
-				t.Fatal("removed row not exposed by API")
+			if retry {
+				// A failed deletion keeps the row, removed with its cleanup pending.
+				if scope == nil || scope.State != apps.Paused || scope.Reason != "removed" || !scope.Cleanup {
+					t.Fatal("retry intent lost", scope)
+				}
+				if row == nil || !row.Removed || row.Relay == nil || !row.Relay.Cleanup {
+					t.Fatal("failed cleanup row not exposed by API", row)
+				}
+			} else if scope != nil || row != nil {
+				// A finished cleanup leaves the state and the list.
+				t.Fatal("removed App kept after cleanup", scope, row)
 			}
 
 			if retry {
@@ -396,16 +402,17 @@ func TestRemovedWorkerCleanupRetriesAcrossRestartAndNeverDuringUpgrade(t *testin
 				t.Fatal("Worker not deleted exactly once")
 			}
 			state, _ = f.store.Load()
-			if state.Apps["ExampleApp"].Public.Cleanup || state.DSM.Public == nil {
-				t.Fatal("cleanup not finished or shared DSM lost")
+			if _, ok := state.Apps["ExampleApp"]; ok || state.DSM.Public == nil {
+				t.Fatal("cleanup not finished or shared DSM lost", state.Apps["ExampleApp"])
 			}
 			writeMetadata(t, f.discovery.PackagesDir, "ExampleApp", f.app.port)
 			if err := f.owner.Check(ctx); err != nil {
 				t.Fatal(err)
 			}
+			// A reinstall starts off: it needs a fresh approval.
 			state, _ = f.store.Load()
-			if state.Apps["ExampleApp"].Public.State != apps.Paused || state.Apps["ExampleApp"].Public.Reason != "removed" {
-				t.Fatal("reinstall reused approval")
+			if _, ok := state.Apps["ExampleApp"]; ok {
+				t.Fatal("reinstall reused approval", state.Apps["ExampleApp"])
 			}
 		})
 	}

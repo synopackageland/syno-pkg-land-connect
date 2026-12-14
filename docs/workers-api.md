@@ -135,7 +135,10 @@ private inventory remain for explicit retry. Confirmed App uninstall also delete
 its owned Worker: two consecutive checker polls must find both INFO and the
 package directory absent, so transient upgrade metadata gaps do not qualify.
 Uninstall cleanup failures retry on the 30-second checker and after daemon
-restart. The row stays removed and reinstall needs fresh approval. Other safety
+restart; until one succeeds the App URLs list keeps the row as Needs cleanup
+with a Clear button. Once the cleanup is done the App's record is dropped and
+the row disappears (records left by earlier versions go on the next check), so
+a reinstall starts off and needs fresh approval. Other safety
 pauses do not delete Workers. Clear removes private/domain routes too; its domain
 DNS records stay. Confirmed uninstall deletes the App's own-domain DNS record
 only after fresh exact tunnel ownership checks; foreign records stay.

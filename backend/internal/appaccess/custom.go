@@ -193,7 +193,7 @@ func (e *Engine) RemoveCustom(ctx context.Context, id string) error {
 		if scope := state.Apps[id].Public; scope != nil && scope.Reason == "removed" {
 			scope.Cleanup = false
 		}
-		state.DropRemovedCustom()
+		state.DropRemoved()
 		return nil
 	})
 }

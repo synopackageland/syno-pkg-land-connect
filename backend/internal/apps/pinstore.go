@@ -104,6 +104,8 @@ func (s StorePinState) AfterBlock(ctx context.Context, b PinBinding) error {
 		if sc != nil && sc.Socket == b.Socket && sc.State == Paused {
 			sc.Cleanup = false
 			state.Apps[b.Package] = a
+			// A confirmed uninstall leaves the list once its cleanup is done.
+			state.DropRemoved()
 		}
 		return nil
 	})
