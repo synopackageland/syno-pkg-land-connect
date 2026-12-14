@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Syno Connect Mobile: a phone with Connect Center's signal arcs, on Connect
+       Center's tile in a teal-to-indigo gradient. Source of every package icon:
+       scripts/icons.py renders icon_<size>.png beside it. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2BC8A8"/>
+      <stop offset="1" stop-color="#2453C9"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#tile)"/>
+  <rect x="56" y="80" width="88" height="140" rx="18" fill="#FFFFFF"/>
+  <g fill="#2453C9">
+    <rect x="86" y="92" width="28" height="7" rx="3.5"/>
+    <rect x="72" y="134" width="56" height="16" rx="8"/>
+    <rect x="72" y="160" width="36" height="16" rx="8"/>
+    <circle cx="121" cy="168" r="8"/>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-width="18">
+    <path d="M164 82 A28 28 0 0 1 192 110" stroke="#FFFFFF"/>
+    <path d="M164 44 A66 66 0 0 1 230 110" stroke="#BDEBF2"/>
+  </g>
+</svg>
