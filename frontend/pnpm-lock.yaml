@@ -13,10 +13,10 @@ importers:
         version: 1.48.0(vue@3.5.43(typescript@5.9.3))
       '@synopackageland/sdk':
         specifier: 0.53.52
-        version: 0.53.52(@lucide/vue@1.48.0(vue@3.5.43(typescript@5.9.3)))(@synopackageland/ui@0.25.57(vue@3.5.43(typescript@5.9.3)))(vue@3.5.43(typescript@5.9.3))
+        version: 0.53.52(@lucide/vue@1.48.0(vue@3.5.43(typescript@5.9.3)))(@synopackageland/ui@0.25.62(vue@3.5.43(typescript@5.9.3)))(vue@3.5.43(typescript@5.9.3))
       '@synopackageland/ui':
-        specifier: ~0.25.57
-        version: 0.25.57(vue@3.5.43(typescript@5.9.3))
+        specifier: ~0.25.62
+        version: 0.25.62(vue@3.5.43(typescript@5.9.3))
       uqr:
         specifier: 0.1.3
         version: 0.1.3
@@ -543,8 +543,8 @@ packages:
       '@synopackageland/ui':
         optional: true
 
-  '@synopackageland/ui@0.25.57':
-    resolution: {integrity: sha512-7gz8rUXhxWbIa+5PAnZBjT+KupIPJDeAQvHPPyuxZRVc/RE0ZwbD8T5RJGHol9jXF0AhrLFEpwxAExbeRUS+LA==}
+  '@synopackageland/ui@0.25.62':
+    resolution: {integrity: sha512-nHcyxo8iaYWiTZjTUmtjPxDtmCfD3mVxm1fivkZkSI/1xQbYGivzG8/Xn4GVYZNy+/T55VmLZIijL6iyxP82ag==}
     engines: {node: '>=20'}
     hasBin: true
     peerDependencies:
@@ -1871,14 +1871,14 @@ snapshots:
 
   '@swc/helpers@0.5.24': {}
 
-  '@synopackageland/sdk@0.53.52(@lucide/vue@1.48.0(vue@3.5.43(typescript@5.9.3)))(@synopackageland/ui@0.25.57(vue@3.5.43(typescript@5.9.3)))(vue@3.5.43(typescript@5.9.3))':
+  '@synopackageland/sdk@0.53.52(@lucide/vue@1.48.0(vue@3.5.43(typescript@5.9.3)))(@synopackageland/ui@0.25.62(vue@3.5.43(typescript@5.9.3)))(vue@3.5.43(typescript@5.9.3))':
     dependencies:
       vue: 3.5.43(typescript@5.9.3)
     optionalDependencies:
       '@lucide/vue': 1.48.0(vue@3.5.43(typescript@5.9.3))
-      '@synopackageland/ui': 0.25.57(vue@3.5.43(typescript@5.9.3))
+      '@synopackageland/ui': 0.25.62(vue@3.5.43(typescript@5.9.3))
 
-  '@synopackageland/ui@0.25.57(vue@3.5.43(typescript@5.9.3))':
+  '@synopackageland/ui@0.25.62(vue@3.5.43(typescript@5.9.3))':
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@internationalized/date': 3.12.4
