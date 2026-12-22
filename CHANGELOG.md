@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-0198
+
+- On a phone, each page now shows its own title, buttons and floating button, and a page kept in the background no longer takes over the height or the top bar of the page you are on
+
 ## 0.1.0-0197
 
 - App URLs: every row has a selection box (dimmed where an App cannot be picked), rows line up, and opening an App from the DSM menu no longer leaves a blue outline
