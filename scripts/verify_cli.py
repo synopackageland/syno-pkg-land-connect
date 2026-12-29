@@ -5,9 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 NAME = '@synopackageland/cli'
-VERSION = '0.54.47'
-RANGE = '~0.54.47'
-INTEGRITY = 'sha512-DAcCkSJI/DyYDBOTyFul1hL3WTJ0FFx07N7Fsq1yBjZhbT9Y4YUdDIoqJ6JZDSYPnpvVwBKclxIs2YdDAzYIwQ=='
+VERSION = '0.54.48'
+RANGE = '~0.54.48'
+INTEGRITY = 'sha512-ieuyJarGMPCG3zM9XkZuh5tG+MdI91oTfljKW1dO3Sq6gp05LmG9VZ04WKeCCyFAPV00wQkYQddlJAM5DdqwSw=='
 
 
 def lock_pin(lock, name):

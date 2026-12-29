@@ -15,8 +15,8 @@ importers:
         specifier: 0.14.0
         version: 0.14.0(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7)))
       '@synopackageland/cli':
-        specifier: ~0.54.47
-        version: 0.54.47(@ai-sdk/openai@4.0.91(zod@4.6.7))(@e2e-dev/web@0.14.0(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7))))(ai@7.0.137(zod@4.6.7))(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7)))
+        specifier: ~0.54.48
+        version: 0.54.48(@ai-sdk/openai@4.0.91(zod@4.6.7))(@e2e-dev/web@0.14.0(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7))))(ai@7.0.137(zod@4.6.7))(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7)))
       '@synopackageland/templates':
         specifier: 0.44.6
         version: 0.44.6
@@ -692,8 +692,8 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@synopackageland/cli@0.54.47':
-    resolution: {integrity: sha512-DAcCkSJI/DyYDBOTyFul1hL3WTJ0FFx07N7Fsq1yBjZhbT9Y4YUdDIoqJ6JZDSYPnpvVwBKclxIs2YdDAzYIwQ==}
+  '@synopackageland/cli@0.54.48':
+    resolution: {integrity: sha512-ieuyJarGMPCG3zM9XkZuh5tG+MdI91oTfljKW1dO3Sq6gp05LmG9VZ04WKeCCyFAPV00wQkYQddlJAM5DdqwSw==}
     engines: {node: '>=22.12'}
     hasBin: true
     peerDependencies:
@@ -1318,7 +1318,7 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@synopackageland/cli@0.54.47(@ai-sdk/openai@4.0.91(zod@4.6.7))(@e2e-dev/web@0.14.0(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7))))(ai@7.0.137(zod@4.6.7))(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7)))':
+  '@synopackageland/cli@0.54.48(@ai-sdk/openai@4.0.91(zod@4.6.7))(@e2e-dev/web@0.14.0(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7))))(ai@7.0.137(zod@4.6.7))(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7)))':
     dependencies:
       '@napi-rs/keyring': 2.1.1
       '@synopackageland/templates': 0.44.6
