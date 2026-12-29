@@ -4,7 +4,7 @@
   "payload": {
     "package": {
       "id": "SynoPkgConnect",
-      "version": "0.1.0-0198",
+      "version": "0.1.0-0199",
       "displayName": "Syno Connect Center"
     },
     "aliases": [
@@ -11824,5 +11824,5 @@
       }
     }
   },
-  "sha256": "8ec3ec6b59778df3bbaed28194cca57774d1295102f935fe086679c215bc1c0d"
+  "sha256": "37ebd4f539e8b3a58642d2a9572898c78705cd35c06f5a9632a05d4dd365b69d"
 }

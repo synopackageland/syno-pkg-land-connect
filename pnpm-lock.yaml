@@ -15,11 +15,11 @@ importers:
         specifier: 0.14.0
         version: 0.14.0(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7)))
       '@synopackageland/cli':
-        specifier: ~0.54.8
-        version: 0.54.8(@ai-sdk/openai@4.0.91(zod@4.6.7))(@e2e-dev/web@0.14.0(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7))))(ai@7.0.137(zod@4.6.7))(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7)))
+        specifier: ~0.54.48
+        version: 0.54.48(@ai-sdk/openai@4.0.91(zod@4.6.7))(@e2e-dev/web@0.14.0(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7))))(ai@7.0.137(zod@4.6.7))(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7)))
       '@synopackageland/templates':
-        specifier: 0.42.1
-        version: 0.42.1
+        specifier: 0.44.6
+        version: 0.44.6
       ai:
         specifier: 7.0.137
         version: 7.0.137(zod@4.6.7)
@@ -692,8 +692,8 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@synopackageland/cli@0.54.8':
-    resolution: {integrity: sha512-Q+xFh+xcdxD7n4gMrAuxMueBxrKRU/UOFf13MPEG3F8sYs3C/IN9w8oCrCYjJuJ23RREJbRpClRjqvW7WaVq1w==}
+  '@synopackageland/cli@0.54.48':
+    resolution: {integrity: sha512-ieuyJarGMPCG3zM9XkZuh5tG+MdI91oTfljKW1dO3Sq6gp05LmG9VZ04WKeCCyFAPV00wQkYQddlJAM5DdqwSw==}
     engines: {node: '>=22.12'}
     hasBin: true
     peerDependencies:
@@ -711,11 +711,8 @@ packages:
       e2e:
         optional: true
 
-  '@synopackageland/templates@0.42.1':
-    resolution: {integrity: sha512-ivwzfb5/toy+cB40DT2XJKnyj1I+Y96qAmjpva+Wh81qtXJ6GildAFpjIzKUrkP5d08OC0yz/6Hadz47CA0M4A==}
-
-  '@synopackageland/templates@0.44.1':
-    resolution: {integrity: sha512-h6wSZ5V1fKzNVspusEyAGtF0CrRdvA4R8ERSIFqXQBsqLclz1bYFVvRmCYVxJBq2Aw+2lSOftZibKHM/liECgA==}
+  '@synopackageland/templates@0.44.6':
+    resolution: {integrity: sha512-qjQicWY5z3iq7WGJuemE1oFyYD+daLcowVi2SpS6vlwmWzfL0kiBr2NATyyUIdnJzX/U/ixu/9LqDTmV/Jsqfg==}
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -1321,10 +1318,10 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@synopackageland/cli@0.54.8(@ai-sdk/openai@4.0.91(zod@4.6.7))(@e2e-dev/web@0.14.0(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7))))(ai@7.0.137(zod@4.6.7))(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7)))':
+  '@synopackageland/cli@0.54.48(@ai-sdk/openai@4.0.91(zod@4.6.7))(@e2e-dev/web@0.14.0(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7))))(ai@7.0.137(zod@4.6.7))(e2e@0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7)))':
     dependencies:
       '@napi-rs/keyring': 2.1.1
-      '@synopackageland/templates': 0.44.1
+      '@synopackageland/templates': 0.44.6
       ajv: 8.20.0
       commander: 13.1.0
       esbuild: 0.28.2
@@ -1340,11 +1337,7 @@ snapshots:
       ai: 7.0.137(zod@4.6.7)
       e2e: 0.19.0(@ai-sdk/openai@4.0.91(zod@4.6.7))(ai@7.0.137(zod@4.6.7))
 
-  '@synopackageland/templates@0.42.1':
-    dependencies:
-      yaml: 2.9.1
-
-  '@synopackageland/templates@0.44.1':
+  '@synopackageland/templates@0.44.6':
     dependencies:
       yaml: 2.9.1
 

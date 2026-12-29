@@ -4,8 +4,8 @@ import {readFileSync, existsSync} from 'node:fs';
 import YAML from 'yaml';
 // Published on registry.npmjs.org; the integrity is the npm dist.integrity pin.
 const PINS={
- "@synopackageland/ui": ["0.25.31", "sha512-1I/EKvdAqEqFjzX6NnxHqd5bAZuORr2ks9Igzq6p9gtKsEXhiYTdB70/esEaz1+hc9Bkaxpscgp/+HDKZwVXPA=="],
- "@synopackageland/sdk": ["0.53.52", "sha512-P7QAXnlHkRIyHQn0MF0EymXea2q79FbZdR3pAmF/ga+3gKEEqDV37yiygg5Fayij8syfT11TexIVR+1xvMdv6Q=="]
+ "@synopackageland/ui": ["0.25.75", "sha512-vReWUG31bdvLuJhhycNMqExg44YR/0QumQiuH7YMQqVx0iDVS2loVrMkD2na6ecfeUq/rDJWibLkthpzXBGOTw=="],
+ "@synopackageland/sdk": ["0.53.97", "sha512-Y6WkHYkM74jzrgDg2NZtLpsgkNjrPUTapIDHLiP0S57/Ghd2t7VF8mD1QeeK5B8BndMT3xM7Hi3i6JDEmhhnEg=="]
 };
 test('native Vue scaffold ships a non-root package with public pinned UI and MIT license', () => {
  for (const file of ['dsm-package.yaml','backend/cmd/app/main.go','frontend/src/main.ts','LICENSE']) assert.ok(existsSync(file), file);

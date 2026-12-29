@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-0199
+
+- Traditional and Simplified Chinese texts now address you with 您, as DSM does
+- A DSM account that is not an administrator now sees at once why Syno Connect Center does not open, in its DSM language, with Back to DSM and Sign in with another account
+- Badges, switches and checkboxes now line up with the text beside them, and a long badge is cut to fit with its full text on hover
+
 ## 0.1.0-0198
 
 - On a phone, each page now shows its own title, buttons and floating button, and a page kept in the background no longer takes over the height or the top bar of the page you are on
