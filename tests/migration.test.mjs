@@ -15,9 +15,9 @@ test('C1 manifest uses foreground package daemon, retained-data uninstall and pr
 });
 // Published on registry.npmjs.org; the integrity is the npm dist.integrity pin.
 // CLI and templates are independently pinned published releases.
-const PUBLISHED={"@synopackageland/cli": ["0.54.8", "sha512-Q+xFh+xcdxD7n4gMrAuxMueBxrKRU/UOFf13MPEG3F8sYs3C/IN9w8oCrCYjJuJ23RREJbRpClRjqvW7WaVq1w=="], "@synopackageland/templates": ["0.42.1", "sha512-ivwzfb5/toy+cB40DT2XJKnyj1I+Y96qAmjpva+Wh81qtXJ6GildAFpjIzKUrkP5d08OC0yz/6Hadz47CA0M4A=="]};
+const PUBLISHED={"@synopackageland/cli": ["0.54.47", "sha512-DAcCkSJI/DyYDBOTyFul1hL3WTJ0FFx07N7Fsq1yBjZhbT9Y4YUdDIoqJ6JZDSYPnpvVwBKclxIs2YdDAzYIwQ=="], "@synopackageland/templates": ["0.44.6", "sha512-qjQicWY5z3iq7WGJuemE1oFyYD+daLcowVi2SpS6vlwmWzfL0kiBr2NATyyUIdnJzX/U/ixu/9LqDTmV/Jsqfg=="]};
 const published=Object.fromEntries(Object.entries(process.env).filter(([key])=>!['SYNOPKGLAND_SDK_DIR','SYNOPKGLAND_TEMPLATES_DIR'].includes(key)));
-test('CLI and templates 0.54.8/0.42.1 are pinned to the public registry and schema 2 passes check',()=>{
+test('CLI and templates 0.54.47/0.44.6 are pinned to the public registry and schema 2 passes check',()=>{
  const manifest=JSON.parse(readFileSync('package.json')),lock=YAML.parse(readFileSync('pnpm-lock.yaml','utf8'));
  for(const [name,[version,integrity]] of Object.entries(PUBLISHED)){
   const specifier=name==='@synopackageland/cli'?'~'+version:version;
@@ -33,11 +33,11 @@ test('CLI and templates 0.54.8/0.42.1 are pinned to the public registry and sche
 // The shared supervision SDK is pinned to its published release and module sum.
 test('backend pins the shared supervision SDK without copying packages',()=>{
  const gomod=readFileSync('backend/go.mod','utf8');
- const version='v0.53.52';
+ const version='v0.53.97';
  assert.match(gomod,new RegExp('github\\.com/synopackageland/syno-pkg-land-sdk\\s+'+version.replaceAll('.','\\.')+'(?:\\s|$)'));
  assert.doesNotMatch(gomod,/^replace\b/m);
  const gosum=readFileSync('backend/go.sum','utf8');
- assert.ok(gosum.split('\n').includes('github.com/synopackageland/syno-pkg-land-sdk v0.53.52 h1:bDDSj5inqndsPmsNaBHx6kSgvpz2EY3Lew2Y9GmdGF4='));
+ assert.ok(gosum.split('\n').includes('github.com/synopackageland/syno-pkg-land-sdk v0.53.97 h1:xD9fRaW9YRJYiwpWxo7aJ0a1z9bxXUotqyCxl6+NWmY='));
  for(const dir of ['dsm','jsonlimits','dsmservices'])assert.equal(existsSync(`backend/internal/${dir}`),false,dir);
  assert.deepEqual(readdirSync('backend/internal/api').sort(),['operations.json','permissions.go','permissions.json','permissions_test.go']);
 });
