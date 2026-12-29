@@ -77,3 +77,10 @@ test('no UI string ends with a period', () => {
  for (const f of ['frontend/src/netbirdMessages.ts','frontend/src/tailscaleMessages.ts']) for (const m of readFileSync(f,'utf8').matchAll(/'((?:[^'\\]|\\.)*)'(?=[,\]])/g)) if (period.test(m[1])) late.push(`${f}:${m[1]}`);
  assert.deepEqual(late,[]);
 });
+
+// Our own Apps address the user with 您, as DSM does, never 你.
+test('zh-TW and zh-CN address the user with 您, not 你', () => {
+ const own=JSON.parse(readFileSync('i18n/glossary.json','utf8'));
+ const texts=[...zhCNCopy,...Object.entries(load('zh-TW')),...own.terms.flatMap(t=>['zh-TW','zh-CN'].map(l=>[`glossary:${l}`,t.text?.[l]??'']))];
+ for (const [k,v] of texts) assert.doesNotMatch(v,/你/,k);
+});

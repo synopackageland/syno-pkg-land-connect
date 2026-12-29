@@ -574,8 +574,8 @@
       "dsm": "common/commfail",
       "text": {
         "en": "Connection failed. Please check your network settings",
-        "zh-TW": "無法連線，請檢查你的網路設定",
-        "zh-CN": "无法联机，请检查你的网络设置",
+        "zh-TW": "無法連線，請檢查您的網路設定",
+        "zh-CN": "无法联机，请检查您的网络设置",
         "ja": "接続に失敗しました。ネットワーク設定を確認してください",
         "ko": "연결 실패. 네트워크 설정을 확인해 주십시오",
         "de": "Verbindung fehlgeschlagen. Bitte überprüfen Sie Ihre Netzwerkeinstellungen",

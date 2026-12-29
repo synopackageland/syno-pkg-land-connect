@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Traditional and Simplified Chinese texts now address you with 您, as DSM does
+
 ## 0.1.0-0198
 
 - On a phone, each page now shows its own title, buttons and floating button, and a page kept in the background no longer takes over the height or the top bar of the page you are on

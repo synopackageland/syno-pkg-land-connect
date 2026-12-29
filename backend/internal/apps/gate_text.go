@@ -15,7 +15,7 @@ var gateTexts = map[string]map[string]string{
 	},
 	"zh-TW": {
 		"title": "登入 {app}", "lead": "請使用這台 NAS 的 DSM 帳號", "account": "帳號", "password": "密碼",
-		"otp": "驗證碼", "submit": "登入", "footer": "Syno Connect Center 會先確認你的 DSM 登入，再開啟這個 App",
+		"otp": "驗證碼", "submit": "登入", "footer": "Syno Connect Center 會先確認您的 DSM 登入，再開啟這個 App",
 		"error.invalid_credentials": "帳號或密碼不正確", "error.otp_required": "請輸入驗證器 App 中的驗證碼",
 		"error.otp_invalid": "驗證碼不正確", "error.account_disabled": "這個帳號已停用",
 		"error.blocked": "DSM 暫時封鎖了這次登入，請稍後再試", "error.not_permitted": "這個帳號無法登入 DSM",
@@ -23,7 +23,7 @@ var gateTexts = map[string]map[string]string{
 	},
 	"zh-CN": {
 		"title": "登录 {app}", "lead": "请使用这台 NAS 的 DSM 账号", "account": "账号", "password": "密码",
-		"otp": "验证码", "submit": "登录", "footer": "Syno Connect Center 会先确认你的 DSM 登录，再打开这个 App",
+		"otp": "验证码", "submit": "登录", "footer": "Syno Connect Center 会先确认您的 DSM 登录，再打开这个 App",
 		"error.invalid_credentials": "账号或密码不正确", "error.otp_required": "请输入验证器 App 中的验证码",
 		"error.otp_invalid": "验证码不正确", "error.account_disabled": "这个账号已停用",
 		"error.blocked": "DSM 暂时阻止了这次登录，请稍后再试", "error.not_permitted": "这个账号无法登录 DSM",
