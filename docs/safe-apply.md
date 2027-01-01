@@ -1,6 +1,6 @@
 # Safe connection changes
 
-Connection updates use the same owner for the UI, ctl and trusted port additions.
+Connection updates use the same owner for the UI, CLI and trusted port additions.
 The existing connection is not disabled to stage a change to that provider.
 `connection.status` and `ctl.connection.status` return an optional `apply` object:
 `phase`, a bounded public `code`, `addedPorts` and `removedPorts`. An accepted

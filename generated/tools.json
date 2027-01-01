@@ -476,144 +476,65 @@
         ]
       },
       "outputSchema": {
-        "description": "A completed binary status, or CLI --no-wait acceptance with the original product status; acceptance is not completion",
-        "oneOf": [
-          {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "runtimeVersion",
-              "product",
-              "current",
-              "latest",
-              "previous",
-              "checkedAt",
-              "verification",
-              "phase",
-              "error",
-              "busy",
-              "updateAvailable"
-            ],
-            "properties": {
-              "runtimeVersion": {
-                "type": "string"
-              },
-              "product": {
-                "type": "string"
-              },
-              "current": {
-                "type": "string"
-              },
-              "latest": {
-                "type": "string"
-              },
-              "previous": {
-                "type": "string"
-              },
-              "checkedAt": {
-                "type": "string"
-              },
-              "verification": {
-                "type": "string"
-              },
-              "phase": {
-                "type": "string"
-              },
-              "error": {
-                "type": "string"
-              },
-              "errorCode": {
-                "type": "string"
-              },
-              "retryAt": {
-                "type": "string"
-              },
-              "hint": {
-                "type": "string"
-              },
-              "busy": {
-                "type": "boolean"
-              },
-              "updateAvailable": {
-                "type": "boolean"
-              }
-            }
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runtimeVersion",
+          "product",
+          "current",
+          "latest",
+          "previous",
+          "checkedAt",
+          "verification",
+          "phase",
+          "error",
+          "busy",
+          "updateAvailable"
+        ],
+        "properties": {
+          "runtimeVersion": {
+            "type": "string"
           },
-          {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "accepted",
-              "job"
-            ],
-            "properties": {
-              "accepted": {
-                "const": true
-              },
-              "job": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "runtimeVersion",
-                  "product",
-                  "current",
-                  "latest",
-                  "previous",
-                  "checkedAt",
-                  "verification",
-                  "phase",
-                  "error",
-                  "busy",
-                  "updateAvailable"
-                ],
-                "properties": {
-                  "runtimeVersion": {
-                    "type": "string"
-                  },
-                  "product": {
-                    "type": "string"
-                  },
-                  "current": {
-                    "type": "string"
-                  },
-                  "latest": {
-                    "type": "string"
-                  },
-                  "previous": {
-                    "type": "string"
-                  },
-                  "checkedAt": {
-                    "type": "string"
-                  },
-                  "verification": {
-                    "type": "string"
-                  },
-                  "phase": {
-                    "type": "string"
-                  },
-                  "error": {
-                    "type": "string"
-                  },
-                  "errorCode": {
-                    "type": "string"
-                  },
-                  "retryAt": {
-                    "type": "string"
-                  },
-                  "hint": {
-                    "type": "string"
-                  },
-                  "busy": {
-                    "type": "boolean"
-                  },
-                  "updateAvailable": {
-                    "type": "boolean"
-                  }
-                }
-              }
-            }
+          "product": {
+            "type": "string"
+          },
+          "current": {
+            "type": "string"
+          },
+          "latest": {
+            "type": "string"
+          },
+          "previous": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "verification": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "retryAt": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "updateAvailable": {
+            "type": "boolean"
           }
-        ]
+        }
       },
       "annotations": {
         "readOnlyHint": false,
@@ -716,144 +637,65 @@
         ]
       },
       "outputSchema": {
-        "description": "A completed binary status, or CLI --no-wait acceptance with the original product status; acceptance is not completion",
-        "oneOf": [
-          {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "runtimeVersion",
-              "product",
-              "current",
-              "latest",
-              "previous",
-              "checkedAt",
-              "verification",
-              "phase",
-              "error",
-              "busy",
-              "updateAvailable"
-            ],
-            "properties": {
-              "runtimeVersion": {
-                "type": "string"
-              },
-              "product": {
-                "type": "string"
-              },
-              "current": {
-                "type": "string"
-              },
-              "latest": {
-                "type": "string"
-              },
-              "previous": {
-                "type": "string"
-              },
-              "checkedAt": {
-                "type": "string"
-              },
-              "verification": {
-                "type": "string"
-              },
-              "phase": {
-                "type": "string"
-              },
-              "error": {
-                "type": "string"
-              },
-              "errorCode": {
-                "type": "string"
-              },
-              "retryAt": {
-                "type": "string"
-              },
-              "hint": {
-                "type": "string"
-              },
-              "busy": {
-                "type": "boolean"
-              },
-              "updateAvailable": {
-                "type": "boolean"
-              }
-            }
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runtimeVersion",
+          "product",
+          "current",
+          "latest",
+          "previous",
+          "checkedAt",
+          "verification",
+          "phase",
+          "error",
+          "busy",
+          "updateAvailable"
+        ],
+        "properties": {
+          "runtimeVersion": {
+            "type": "string"
           },
-          {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "accepted",
-              "job"
-            ],
-            "properties": {
-              "accepted": {
-                "const": true
-              },
-              "job": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "runtimeVersion",
-                  "product",
-                  "current",
-                  "latest",
-                  "previous",
-                  "checkedAt",
-                  "verification",
-                  "phase",
-                  "error",
-                  "busy",
-                  "updateAvailable"
-                ],
-                "properties": {
-                  "runtimeVersion": {
-                    "type": "string"
-                  },
-                  "product": {
-                    "type": "string"
-                  },
-                  "current": {
-                    "type": "string"
-                  },
-                  "latest": {
-                    "type": "string"
-                  },
-                  "previous": {
-                    "type": "string"
-                  },
-                  "checkedAt": {
-                    "type": "string"
-                  },
-                  "verification": {
-                    "type": "string"
-                  },
-                  "phase": {
-                    "type": "string"
-                  },
-                  "error": {
-                    "type": "string"
-                  },
-                  "errorCode": {
-                    "type": "string"
-                  },
-                  "retryAt": {
-                    "type": "string"
-                  },
-                  "hint": {
-                    "type": "string"
-                  },
-                  "busy": {
-                    "type": "boolean"
-                  },
-                  "updateAvailable": {
-                    "type": "boolean"
-                  }
-                }
-              }
-            }
+          "product": {
+            "type": "string"
+          },
+          "current": {
+            "type": "string"
+          },
+          "latest": {
+            "type": "string"
+          },
+          "previous": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "verification": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "retryAt": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "updateAvailable": {
+            "type": "boolean"
           }
-        ]
+        }
       },
       "annotations": {
         "readOnlyHint": false,
@@ -1050,144 +892,65 @@
         ]
       },
       "outputSchema": {
-        "description": "A completed binary status, or CLI --no-wait acceptance with the original product status; acceptance is not completion",
-        "oneOf": [
-          {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "runtimeVersion",
-              "product",
-              "current",
-              "latest",
-              "previous",
-              "checkedAt",
-              "verification",
-              "phase",
-              "error",
-              "busy",
-              "updateAvailable"
-            ],
-            "properties": {
-              "runtimeVersion": {
-                "type": "string"
-              },
-              "product": {
-                "type": "string"
-              },
-              "current": {
-                "type": "string"
-              },
-              "latest": {
-                "type": "string"
-              },
-              "previous": {
-                "type": "string"
-              },
-              "checkedAt": {
-                "type": "string"
-              },
-              "verification": {
-                "type": "string"
-              },
-              "phase": {
-                "type": "string"
-              },
-              "error": {
-                "type": "string"
-              },
-              "errorCode": {
-                "type": "string"
-              },
-              "retryAt": {
-                "type": "string"
-              },
-              "hint": {
-                "type": "string"
-              },
-              "busy": {
-                "type": "boolean"
-              },
-              "updateAvailable": {
-                "type": "boolean"
-              }
-            }
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runtimeVersion",
+          "product",
+          "current",
+          "latest",
+          "previous",
+          "checkedAt",
+          "verification",
+          "phase",
+          "error",
+          "busy",
+          "updateAvailable"
+        ],
+        "properties": {
+          "runtimeVersion": {
+            "type": "string"
           },
-          {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "accepted",
-              "job"
-            ],
-            "properties": {
-              "accepted": {
-                "const": true
-              },
-              "job": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "runtimeVersion",
-                  "product",
-                  "current",
-                  "latest",
-                  "previous",
-                  "checkedAt",
-                  "verification",
-                  "phase",
-                  "error",
-                  "busy",
-                  "updateAvailable"
-                ],
-                "properties": {
-                  "runtimeVersion": {
-                    "type": "string"
-                  },
-                  "product": {
-                    "type": "string"
-                  },
-                  "current": {
-                    "type": "string"
-                  },
-                  "latest": {
-                    "type": "string"
-                  },
-                  "previous": {
-                    "type": "string"
-                  },
-                  "checkedAt": {
-                    "type": "string"
-                  },
-                  "verification": {
-                    "type": "string"
-                  },
-                  "phase": {
-                    "type": "string"
-                  },
-                  "error": {
-                    "type": "string"
-                  },
-                  "errorCode": {
-                    "type": "string"
-                  },
-                  "retryAt": {
-                    "type": "string"
-                  },
-                  "hint": {
-                    "type": "string"
-                  },
-                  "busy": {
-                    "type": "boolean"
-                  },
-                  "updateAvailable": {
-                    "type": "boolean"
-                  }
-                }
-              }
-            }
+          "product": {
+            "type": "string"
+          },
+          "current": {
+            "type": "string"
+          },
+          "latest": {
+            "type": "string"
+          },
+          "previous": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "verification": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "retryAt": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "updateAvailable": {
+            "type": "boolean"
           }
-        ]
+        }
       },
       "annotations": {
         "readOnlyHint": false,

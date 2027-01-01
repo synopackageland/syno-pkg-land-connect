@@ -1,19 +1,20 @@
 # Operate Syno Connect Center with AI / CLI
 
-Use the installed Syno Package Land CLI (`ctl` is available since 0.15.0).
+Use `synopkglandapp` from Syno Package Land CLI 0.55.0 or later. Run
+`synopkglandapp skill` for operating instructions.
 The alias is `connect`; the package ID `SynoPkgConnect` also works. Every
 command requires a DSM administrator, just like the UI. Ordinary users cannot
 read the command description or execute a method.
 
 ```sh
 # Enter the password privately; automation can use --password-stdin.
-synopkgland host add nas --url https://nas.example:5001 --username admin
-synopkgland ctl list --host nas --app SynoPkgConnect --json
+synopkglandapp host add nas --url https://nas.example:5001 --username admin
+synopkglandapp list --host nas --app SynoPkgConnect --json
 # Approve description access when prompted; always select the intended host.
-synopkgland ctl connect status --host nas --json
-synopkgland ctl connect connection status --host nas --json
-synopkgland ctl connect ports list --host nas --json
-synopkgland ctl connect binaries status --product tailscale --host nas --json
+synopkglandapp connect status --host nas --json
+synopkglandapp connect connection status --host nas --json
+synopkglandapp connect ports list --host nas --json
+synopkglandapp connect binaries status --product tailscale --host nas --json
 ```
 
 Operation names, schemas, effects, AI classes and command paths are authored
@@ -23,7 +24,7 @@ only in [operations.json](../operations.json). Read the generated
 
 Reads are AI `read` tools. Every exposed state change is a `draft`: the AI tool
 calls a read-only preview and returns a redacted plan; only a separate normal
-ctl invocation with human authorization and `--yes` can execute the write.
+`synopkglandapp` invocation with human authorization and `--yes` can execute the write.
 Preview is a proposed request, not a simulation or a promise that the current
 provider state will accept it. The existing write handler validates again.
 
@@ -49,8 +50,8 @@ face the internet directly, as with direct IPv6), a `suitability`
 (`recommended`, `alternative`, `other`, `unavailable` with `reasons`) and `next`:
 the first `connection connect` input, or a user step: `open-dsm-quickconnect`,
 `open-dsm-ddns` (DSM's DDNS, with port forwarding on the router) or
-`open-free-link` (the Free link starts from the Cloudflare page with a
-Cloudflare API token; ctl has no command for it). `needs` lists what must be obtained first:
+`open-free-link` (start the Free link manually from the Cloudflare page with a
+Cloudflare API token). `needs` lists what must be obtained first:
 `exposure-consent` (ask the user before sending `confirmExposure:true`),
 `browser-login`, `domain-on-cloudflare` (with the Cloudflare Registrar `url`;
 a domain bought there needs no nameserver change), `dsm-http-port` or
@@ -71,8 +72,8 @@ NetBird private addresses) and `next`:
 | `connected` | `connection check` for the provider |
 
 ```sh
-synopkgland ctl connect recommend --goal all --host nas --json
-synopkgland ctl connect diagnose --host nas --json
+synopkglandapp connect recommend --goal all --host nas --json
+synopkglandapp connect diagnose --host nas --json
 ```
 
 Each `recommend` option also names who provides HTTPS (`https`):
@@ -138,9 +139,10 @@ or Cloudflare's official help page.
 
 The UI reads and changes this setting directly at DSM's same-origin
 `/webapi/entry.cgi`, with the administrator's browser session and SynoToken.
-The ctl `external status`, `external set` and `diagnose` paths still relay the
-caller's DSM session through loopback. With DSM session source-IP checks enabled,
-this can invalidate the session, including for LAN clients. Avoid these ctl paths
+The `synopkglandapp connect` subcommands `external status`, `external set`
+and `diagnose` relay the caller's DSM session through loopback. With DSM session
+source-IP checks enabled,
+this can invalidate the session, including for LAN clients. Avoid these commands
 with an IP-bound session; use the DSM UI instead. This change does not relax IP
 checks or trust forwarded IP headers.
 
@@ -179,9 +181,9 @@ read the new value back).
 ```
 
 ```sh
-synopkgland ctl connect external status --host nas --json
-synopkgland ctl connect external set --input external.json --host nas --dry-run
-synopkgland ctl connect external set --input external.json --host nas --yes
+synopkglandapp connect external status --host nas --json
+synopkglandapp connect external set --input external.json --host nas --dry-run
+synopkglandapp connect external set --input external.json --host nas --yes
 ```
 
 ## Connect or change provider settings
@@ -196,10 +198,10 @@ For example, save this non-secret request as `connect.json`:
 ```
 
 ```sh
-synopkgland ctl connect connection connect --input connect.json --host nas --dry-run
+synopkglandapp connect connection connect --input connect.json --host nas --dry-run
 # Confirm the planned public exposure before executing the same request.
-synopkgland ctl connect connection connect --input connect.json --host nas --yes
-synopkgland ctl connect connection status --host nas --json
+synopkglandapp connect connection connect --input connect.json --host nas --yes
+synopkglandapp connect connection status --host nas --json
 ```
 
 Use the discovered schema for the other existing provider settings:
@@ -211,21 +213,21 @@ Use the discovered schema for the other existing provider settings:
   Tailscale address, and Serve carries only Apps approved on the Apps page.
 - NetBird: optional setup `token`, `managementUrl` and trusted `loginOrigins`.
   A setup key with self-hosted management requires `confirmManagementPolicy:true`.
-  Its management server owns network policy; ctl does not introduce local policy.
+  Its management server owns network policy.
 - IPv6: `confirmExposure:true` and optional `serviceIds` from `ports list`.
   Ports are resolved by the backend from approved service settings. No arbitrary
   address, hostname, mappings, token or firewall changes are accepted.
 
 Tokens, private hostnames/origins and service names are schema `writeOnly`.
 The CLI masks sensitive request fields in plans. Operation results and errors,
-including ctl and MCP responses, retain their exact keys and values; logs mask
+including CLI and MCP responses, retain their exact keys and values; logs mask
 only exactly named secret fields. Keep private input and output local rather
 than in chat, shell arguments, schema defaults or examples.
 
 ## Query asynchronous work
 
 Syno Connect Center already performs slow connect/disconnect, connection checks and binary
-operations in its daemon. Connection ctl calls return the existing acceptance/current
+operations in its daemon. Connection commands return the existing acceptance/current
 status without waiting for the long work or introducing another job protocol.
 The CGI-to-daemon requests have an eight-second transport timeout; the daemon
 normally accepts connect/disconnect and probes within four seconds.
@@ -234,8 +236,8 @@ After a connection request, call `connection status` again with a pause between
 queries (for example, five seconds). `connecting`, `needs-login` and `stopping`
 are pending states. A pending sign-in is reported as `needs-login`. Its time-limited login URL,
 device code and deadline are available to the administrator in the App;
-ctl returns the handler’s pending-login URL and code unchanged. Finish the browser ceremony there,
-then query `diagnose` again. Only HTTPS links without embedded credentials
+`synopkglandapp` returns the handler’s pending-login URL and code unchanged.
+Finish the browser ceremony there, then query `diagnose` again. Only HTTPS links without embedded credentials
 are accepted by the handler, and it drops them after sign-in. If `connection
 connect` finds the connector program missing, it returns
 `state:"connector-required"`, `code:"binary_required"` and `next`
@@ -247,11 +249,11 @@ within its three-minute DNS grace window; recheck after 30 seconds without
 restarting the tunnel. `externalVerified:false` never proves outside reachability.
 
 ```sh
-synopkgland ctl connect connection check --provider tailscale --host nas --json
-synopkgland ctl connect binaries check --product tailscale --host nas --yes --json
-synopkgland ctl connect binaries update --product tailscale --host nas --dry-run
-synopkgland ctl connect binaries update --product tailscale --host nas --yes
-synopkgland ctl connect binaries status --product tailscale --host nas --json
+synopkglandapp connect connection check --provider tailscale --host nas --json
+synopkglandapp connect binaries check --product tailscale --host nas --yes --json
+synopkglandapp connect binaries update --product tailscale --host nas --dry-run
+synopkglandapp connect binaries update --product tailscale --host nas --yes
+synopkglandapp connect binaries status --product tailscale --host nas --json
 ```
 
 For binary operations, poll `binaries status` for the same `product` until
@@ -259,7 +261,7 @@ For binary operations, poll `binaries status` for the same `product` until
 `runtimeVersion`. `busy:true` / `queued` is acceptance, not a completed update.
 `rollback` uses the retained previous binary and refuses when none exists.
 Products are `cloudflared`, `tailscale`, `netbird`. There is no existing per-update
-ID, history/list or cancel API; ctl does not invent them. Connection status is
+ID, history/list or cancel API. Connection status is
 also current provider state, not retained per-request job history. After a timeout
 or lost reply, query state before deciding whether to retry a write.
 
@@ -273,17 +275,17 @@ ID from `ports list` to edit. Save the complete request in a local JSON file:
 ```
 
 ```sh
-synopkgland ctl connect ports upsert --input service.json --host nas --dry-run
-synopkgland ctl connect ports upsert --input service.json --host nas --yes
-synopkgland ctl connect ports list --host nas --json
-synopkgland ctl connect ports dsmset --id dsm-https --enabled true --confirm-exposure true --host nas --dry-run
+synopkglandapp connect ports upsert --input service.json --host nas --dry-run
+synopkglandapp connect ports upsert --input service.json --host nas --yes
+synopkglandapp connect ports list --host nas --json
+synopkglandapp connect ports dsmset --id dsm-https --enabled true --confirm-exposure true --host nas --dry-run
 # Use a real custom ID from ports list; built-in DSM entries cannot be deleted.
-synopkgland ctl connect ports delete --id custom-00000000000000000000000000000000 --host nas --dry-run
-synopkgland ctl connect connection disconnect --provider tailscale --host nas --dry-run
-synopkgland ctl connect connection disconnect --provider tailscale --host nas --yes
-synopkgland ctl connect connection status --host nas --json
+synopkglandapp connect ports delete --id custom-00000000000000000000000000000000 --host nas --dry-run
+synopkglandapp connect connection disconnect --provider tailscale --host nas --dry-run
+synopkglandapp connect connection disconnect --provider tailscale --host nas --yes
+synopkglandapp connect connection status --host nas --json
 # Only after the provider is disconnected; existing provider support still applies.
-synopkgland ctl connect connection forget --provider ipv6 --host nas --dry-run
+synopkglandapp connect connection forget --provider ipv6 --host nas --dry-run
 ```
 
 `ports dsmset` changes Syno Connect Center's mapping, not DSM's actual ports. Exposure,

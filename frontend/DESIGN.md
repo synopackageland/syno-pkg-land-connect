@@ -210,7 +210,7 @@ public and what to pair it with. A method without protection (direct IPv6)
 shows "No protection" in its Protection column, which comes from the catalog's
 `protection` field (`cloudflare`, `cloudflare-access`, `private-network`,
 `synology-relay`, `none`). That file is the one source for the table, the
-steps, costs, installs and risks, and ctl `recommend`.
+steps, costs, installs and risks, and `synopkglandapp connect recommend`.
 
 On a public way the wizard's Apps step reads DSM Auto Block and enforced
 2-factor sign-in in the background with the user's own DSM session

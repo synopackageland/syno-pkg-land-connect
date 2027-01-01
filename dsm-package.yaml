@@ -79,7 +79,7 @@ tcp_listeners:
     scope: all
     port: 45001
 
-# Operation metadata is authored once; ctl generate owns the derived artifacts.
+# Operation metadata is authored once; `synopkgland generate` owns the derived artifacts.
 ctl:
   enabled: true
   aliases: [connect]

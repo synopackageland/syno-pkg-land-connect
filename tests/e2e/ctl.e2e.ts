@@ -10,7 +10,7 @@ const options = {session: 'dsm', timeout: 240_000};
 const writeOptions = {...options, skip: !writes && readOnlyReason};
 
 test('ctl discovery matches every installed registry command', options, async () => {
-  const reply = await cli<unknown>(['ctl', 'list', '--app', 'SynoPkgConnect', '--approve-installed']);
+  const reply = await cli<unknown>(['list', '--app', 'SynoPkgConnect', '--approve-installed']);
   assert.equal(reply.ok, true, reply.error?.code);
   const inventory = JSON.stringify(reply.data);
   for (const id of Object.keys(commands)) assert.ok(inventory.includes(id), `discovery omitted ${id}`);
@@ -76,7 +76,7 @@ for (const [id, command] of Object.entries(commands).filter(([id]) => id.endsWit
     const preview = await ctl(id, input);
     assert.equal(preview.method, id.slice(0, -'.preview'.length));
     assert.equal(preview.requiresConfirmation, true);
-    const plan = await cli(['ctl', 'connect', ...commands[preview.method as string].cli, '--input', '-', '--dry-run'], input);
+    const plan = await cli(['connect', ...commands[preview.method as string].cli, '--input', '-', '--dry-run'], input);
     assert.equal(plan.ok, true, plan.error?.code);
     assert.deepEqual(await data('ports.list'), before, 'planning never changes service settings');
   });
@@ -170,7 +170,7 @@ for (const product of ['cloudflared', 'tailscale', 'netbird']) {
 test('ctl rollback without a retained version refuses and preserves the installed binary', writeOptions, async () => {
   const before = await ctl<Binary>('binaries.status', {product: 'tailscale'});
   test.skip(!!before.previous || !!before.busy, 'requires no retained binary');
-  const result = await cli<unknown>(['ctl', 'connect', 'binaries', 'rollback', '--input', '-', '--yes', '--no-wait'], {product: 'tailscale'});
+  const result = await cli<unknown>(['connect', 'binaries', 'rollback', '--input', '-', '--yes', '--no-wait'], {product: 'tailscale'});
   const after = await until(() => ctl<Binary>('binaries.status', {product: 'tailscale'}), s => !s.busy);
   assert.ok(!result.ok || after.phase === 'failed', 'rollback must refuse instead of claiming completion');
   assert.equal(after.current, before.current);
