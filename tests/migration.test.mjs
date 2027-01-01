@@ -15,9 +15,9 @@ test('C1 manifest uses foreground package daemon, retained-data uninstall and pr
 });
 // Published on registry.npmjs.org; the integrity is the npm dist.integrity pin.
 // CLI and templates are independently pinned published releases.
-const PUBLISHED={"@synopackageland/cli": ["0.54.48", "sha512-ieuyJarGMPCG3zM9XkZuh5tG+MdI91oTfljKW1dO3Sq6gp05LmG9VZ04WKeCCyFAPV00wQkYQddlJAM5DdqwSw=="], "@synopackageland/templates": ["0.44.6", "sha512-qjQicWY5z3iq7WGJuemE1oFyYD+daLcowVi2SpS6vlwmWzfL0kiBr2NATyyUIdnJzX/U/ixu/9LqDTmV/Jsqfg=="]};
+const PUBLISHED={"@synopackageland/cli": ["0.55.0", "sha512-LiqnPWePym3ZB5XdruXOKiGGZqj62jB8VyUV53XIP1wX3pf0lF/+f2NJ4tLVasDjL6hC10b3yfsjaD6aqImOgQ=="], "@synopackageland/templates": ["0.44.6", "sha512-qjQicWY5z3iq7WGJuemE1oFyYD+daLcowVi2SpS6vlwmWzfL0kiBr2NATyyUIdnJzX/U/ixu/9LqDTmV/Jsqfg=="]};
 const published=Object.fromEntries(Object.entries(process.env).filter(([key])=>!['SYNOPKGLAND_SDK_DIR','SYNOPKGLAND_TEMPLATES_DIR'].includes(key)));
-test('CLI and templates 0.54.48/0.44.6 are pinned to the public registry and schema 2 passes check',()=>{
+test('CLI and templates 0.55.0/0.44.6 are pinned to the public registry and schema 2 passes check',()=>{
  const manifest=JSON.parse(readFileSync('package.json')),lock=YAML.parse(readFileSync('pnpm-lock.yaml','utf8'));
  for(const [name,[version,integrity]] of Object.entries(PUBLISHED)){
   const specifier=name==='@synopackageland/cli'?'~'+version:version;

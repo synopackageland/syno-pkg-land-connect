@@ -13,12 +13,12 @@
     "dev": "node scripts/dev.mjs",
     "e2e:nas": "node --env-file-if-exists=.env node_modules/@synopackageland/cli/dist/e2e/dsm.js tunnel -- e2e run",
     "e2e:smoke": "node --env-file-if-exists=.env node_modules/@synopackageland/cli/dist/e2e/dsm.js tunnel -- e2e run tests/e2e/smoke.e2e.ts",
-    "ctl:check": "synopkgland ctl generate --check"
+    "ctl:check": "synopkgland generate --check"
   },
   "devDependencies": {
     "@ai-sdk/openai": "4.0.91",
     "@e2e-dev/web": "0.14.0",
-    "@synopackageland/cli": "~0.54.48",
+    "@synopackageland/cli": "~0.55.0",
     "@synopackageland/templates": "0.44.6",
     "ai": "7.0.137",
     "e2e": "0.19.0",

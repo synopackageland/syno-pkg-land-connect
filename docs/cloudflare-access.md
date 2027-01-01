@@ -129,15 +129,16 @@ substitutes for security evidence. Refresh/sync shows the next cached DSM value
 without discarding an unsaved email or duration draft. With Access off, the
 creation default can be saved locally without a Cloudflare credential.
 
-## Administrator API and ctl
+## Administrator API and CLI
 
 The administrator-only APIs are `cloudflare.access.get`, `.set`, `.sync`, and
 `.token`. Set requires the current revision and an explicit confirmation. The
 editor clears entered credentials immediately and never reads them back.
 
-The ctl commands `cloudflare access status`, `set`, and `sync` use the same
-administrator policy. Status and mutation replies contain counts and sync state,
-never emails, hostnames, credentials or remote object IDs. Supply replacement
+Run `synopkglandapp connect cloudflare access` with `status`, `set`, or `sync`.
+These commands use the same administrator policy. Status and mutation replies
+contain counts and sync state, never emails, hostnames, credentials or remote
+object IDs. Supply replacement
 lists in private JSON input, with `emails`, `revision`, and `confirm: true`; the
 confirmation acknowledges the native-client limitation and stream interruption.
 

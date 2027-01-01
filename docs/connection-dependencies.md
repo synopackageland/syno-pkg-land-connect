@@ -26,7 +26,7 @@ and any shared credential still used by NetBird or email restrictions.
   before either disabled gate is written. Removing domain authorization or
   replacing the own domain/connection mode is refused too. The confirmation
   dialog names the impact and offers **Open NetBird server**: turn off the
-  NetBird server first, then Cloudflare. Direct API and ctl calls obey the
+  NetBird server first, then Cloudflare. Direct API and CLI calls obey the
   same backend policy; a server enabled after the dialog opened is refused inline.
 - Turning off NetBird does not disable the shared Cloudflare connection, revoke
   its account token, stop DSM/App publication or alter Free link activation.

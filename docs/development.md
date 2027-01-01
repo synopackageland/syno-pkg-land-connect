@@ -11,6 +11,10 @@ unless deliberately updating dependencies.
 The manifest and locked dependencies are sufficient to rebuild the package;
 no local SDK source checkout is required.
 
+After editing the operation registry, run `pnpm exec synopkgland generate`.
+For instructions on declaring App commands, run
+`pnpm exec synopkgland skill show app-commands`.
+
 Set `SYNOPKGLAND_CATALOG` in the environment or a local `.env` file before
 checking, building or inspecting packages. It must point to a catalog accepted
 by the installed CLI, with package descriptions and release notes for every

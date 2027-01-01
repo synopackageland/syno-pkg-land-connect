@@ -9,8 +9,7 @@ export type Reply<T> = {ok: boolean; data?: T; error?: {code: string}};
 
 export async function cli<T>(args: string[], input?: Record<string, unknown>): Promise<Reply<T>> {
   assert.ok(process.env.E2E_CTL_HOST, 'Set E2E_CTL_HOST to a registered test host');
-  const executable = 'node_modules/@synopackageland/cli/dist/bin.js';
-  const child = execFile(process.execPath, [executable, ...args, '--host', process.env.E2E_CTL_HOST!, '--json'],
+  const child = execFile('node_modules/.bin/synopkglandapp', [...args, '--host', process.env.E2E_CTL_HOST!, '--json'],
     {timeout: 45_000, maxBuffer: 4 << 20});
   if (input) child.stdin!.end(JSON.stringify(input));
   else child.stdin!.end();
@@ -25,7 +24,7 @@ export async function cli<T>(args: string[], input?: Record<string, unknown>): P
 }
 
 export async function ctl<T = Record<string, unknown>>(id: string, input: Record<string, unknown> = {}, flags: string[] = []): Promise<T> {
-  const result = await cli<T>(['ctl', 'connect', ...commands[id].cli, '--input', '-', ...flags], input);
+  const result = await cli<T>(['connect', ...commands[id].cli, '--input', '-', ...flags], input);
   assert.equal(result.ok, true, `${id}: ${result.error?.code ?? 'CLI refused'}`);
   return result.data as T;
 }
